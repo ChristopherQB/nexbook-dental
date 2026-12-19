@@ -1,0 +1,28 @@
+name: nexbook-dental
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: nexbook
+      POSTGRES_USER: nexbook
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+    volumes:
+      - dental-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexbook -d nexbook"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+  app:
+    build: .
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/nexbook
+      DB_USER: nexbook
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  dental-data: {}

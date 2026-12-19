@@ -1,0 +1,38 @@
+package mx.nexbook.dental.identity;
+
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+class SecurityConfig {
+    @Bean
+    PasswordEncoder passwords() {
+        return Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8();
+    }
+
+    @Bean
+    SecurityFilterChain security(HttpSecurity http) throws Exception {
+        return http.authorizeHttpRequests(auth -> auth
+                .requestMatchers("/", "/index.html", "/assets/**", "/error", "/api/csrf",
+                        "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/clinics").permitAll()
+                .requestMatchers("/api/members", "/api/members/**").hasRole("ADMIN")
+                .requestMatchers("/api/**").authenticated()
+                .anyRequest().denyAll())
+            .formLogin(form -> form.loginProcessingUrl("/api/login").usernameParameter("email")
+                .successHandler((req, res, auth) -> res.setStatus(HttpServletResponse.SC_NO_CONTENT))
+                .failureHandler((req, res, error) -> res.setStatus(HttpServletResponse.SC_UNAUTHORIZED)))
+            .logout(logout -> logout.logoutUrl("/api/logout").deleteCookies("JSESSIONID")
+                .logoutSuccessHandler((req, res, auth) -> res.setStatus(HttpServletResponse.SC_NO_CONTENT)))
+            .requestCache(cache -> cache.disable())
+            .exceptionHandling(errors -> errors.authenticationEntryPoint(
+                (req, res, error) -> res.setStatus(HttpServletResponse.SC_UNAUTHORIZED)))
+            .build();
+    }
+}

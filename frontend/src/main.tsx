@@ -1,0 +1,76 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { createRoot } from 'react-dom/client'
+import { api, ApiError, message, type Session } from './api'
+import { Patients } from './patients'
+import { Team } from './team'
+import './style.css'
+
+function Brand() {
+  return <div className="brand"><span className="mark" aria-hidden="true">✳</span><span>nexbook<span className="brand-sub">DENTAL</span></span></div>
+}
+
+function Access({ onLogin }: { onLogin: (session: Session) => void }) {
+  const [register, setRegister] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy(true); setError('')
+    const data = new FormData(event.currentTarget)
+    const email = String(data.get('email')).trim()
+    const password = String(data.get('password'))
+    try {
+      if (register) {
+        await api('/clinics', 'POST', { clinicName: data.get('clinic'), credentials: { email, password } })
+        setRegister(false)
+      }
+      await api('/login', 'POST', new URLSearchParams({ email, password }))
+      onLogin(await api<Session>('/session'))
+    } catch (e) { setError(message(e)) } finally { setBusy(false) }
+  }
+  return <main className="access">
+    <section className="cover"><Brand/><div className="seal" aria-hidden="true"><i/><i/><i/><i/></div>
+      <div className="cover-footer"><span>Gestión de consultorios</span><span>✳</span></div></section>
+    <section className="access-form"><div className="access-inner">
+      <p className="eyebrow">Acceso al consultorio</p><h1>{register ? 'Crea tu consultorio' : 'Inicia sesión'}</h1>
+      <form onSubmit={submit}>
+        {register && <label>Nombre del consultorio<input name="clinic" maxLength={120} required autoComplete="organization"/></label>}
+        <label>Correo electrónico<input name="email" type="email" maxLength={254} required autoComplete="username"/></label>
+        <label>Contraseña<input name="password" type="password" minLength={register ? 12 : 1} maxLength={128} required autoComplete={register ? 'new-password' : 'current-password'}/></label>
+        {register && <small>Usa al menos 12 caracteres.</small>}
+        {error && <p role="alert">{error}</p>}
+        <button className="primary" disabled={busy}>{busy ? 'Procesando…' : register ? 'Crear consultorio' : 'Entrar al consultorio'} <span aria-hidden="true">→</span></button>
+      </form><button disabled={busy} className="link" onClick={() => {setRegister(!register); setError('')}}>{register ? 'Ya tengo una cuenta' : 'Registrar un consultorio'}</button>
+    </div></section></main>
+}
+
+function App() {
+  const [session, setSession] = useState<Session | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [area, setArea] = useState<'patients' | 'team'>('patients')
+  function reset() { setSession(null); setArea('patients'); setError('') }
+  async function load() {
+    setLoading(true); setError('')
+    try { setSession(await api<Session>('/session')) }
+    catch (e) { if (!(e instanceof ApiError && e.status === 401)) setError(message(e)) }
+    finally { setLoading(false) }
+  }
+  useEffect(() => {
+    void load()
+    window.addEventListener('session-ended', reset)
+    return () => window.removeEventListener('session-ended', reset)
+  }, [])
+  if (loading) return <main className="notice">Abriendo consultorio…</main>
+  if (!session && error) return <main className="notice"><p role="alert">{error}</p><button onClick={load}>Reintentar</button></main>
+  if (!session) return <Access onLogin={setSession}/>
+  return <div className="workspace"><aside><Brand/><nav aria-label="Consultorio">
+    <button aria-current={area === 'patients' ? 'page' : undefined} onClick={() => setArea('patients')}>Directorio de pacientes</button>
+    {session.role === 'ADMIN' && <button aria-current={area === 'team' ? 'page' : undefined} onClick={() => setArea('team')}>Equipo del consultorio</button>}
+    </nav><div className="account"><small>{session.email}</small><button onClick={async () => {
+      try { await api('/logout', 'POST'); reset() } catch (e) { setError(message(e)) }
+    }}>Cerrar sesión</button></div></aside>
+    <main className="content"><header className="topline"><b>{session.clinicName}</b><span>{session.role === 'ADMIN' ? 'Administración' : 'Recepción'}</span></header>
+      {error && <p role="alert">{error}</p>}{area === 'patients' ? <Patients/> : <Team/>}</main></div>
+}
+createRoot(document.getElementById('root')!).render(<App/>)

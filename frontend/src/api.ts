@@ -1,5 +1,6 @@
-export type Session = { clinicName: string; timeZone: string; email: string; role: 'ADMIN' | 'RECEPTION' }
-export type Member = Pick<Session, 'email' | 'role'>
+export type Session = { clinicName: string; timeZone: string; email: string; role: 'ADMIN' | 'RECEPTION' | 'DENTIST' }
+export const roleName = { ADMIN: 'Administración', RECEPTION: 'Recepción', DENTIST: 'Odontología' }
+export type Member = Pick<Session, 'email' | 'role'> & { dentistId: string | null }
 export type Patient = { id: string; name: string; phone: string; version: number; createdAt: string }
 export type Directory = { items: Patient[]; total: number; pages: number }
 
@@ -27,7 +28,8 @@ export async function api<T>(path: string, method = 'GET', body?: object | URLSe
     method, headers, cache: 'no-store', body: form ? body : JSON.stringify(body)
   })
   if (!response.ok) {
-    if (response.status === 401 && path !== '/login' && path !== '/session') {
+    const revoked = response.status === 403 && (path.startsWith('/clinical/') || path.startsWith('/patients?'))
+    if (revoked || (response.status === 401 && path !== '/login' && path !== '/session')) {
       window.dispatchEvent(new Event('session-ended'))
     }
     throw new ApiError(response.status)

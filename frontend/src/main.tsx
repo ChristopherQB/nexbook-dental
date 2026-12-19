@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { api, ApiError, message, type Session } from './api'
+import { api, ApiError, message, roleName, type Session } from './api'
+import { Records } from './records'
 import { Patients } from './patients'
 import { Team } from './team'
 import { Dentists } from './dentists'
@@ -55,7 +56,7 @@ function App() {
   async function load() {
     setLoading(true); setError('')
     try { setSession(await api<Session>('/session')) }
-    catch (e) { if (!(e instanceof ApiError && e.status === 401)) setError(message(e)) }
+    catch (e) { if (!(e instanceof ApiError && [401,403].includes(e.status))) setError(message(e)) }
     finally { setLoading(false) }
   }
   useEffect(() => {
@@ -66,19 +67,22 @@ function App() {
   if (loading) return <main className="notice">Abriendo consultorio…</main>
   if (!session && error) return <main className="notice"><p role="alert">{error}</p><button onClick={load}>Reintentar</button></main>
   if (!session) return <Access onLogin={setSession}/>
+  const clinical = session.role === 'DENTIST'
   return <div className="workspace"><aside><Brand/><nav aria-label="Consultorio">
+    {clinical ? <span aria-current="page">Expedientes clínicos</span> : <>
     <button aria-current={area === 'agenda' ? 'page' : undefined} onClick={() => setArea('agenda')}>Agenda diaria</button>
     <button aria-current={area === 'patients' ? 'page' : undefined} onClick={() => setArea('patients')}>Directorio de pacientes</button>
     <button aria-current={area === 'dentists' ? 'page' : undefined} onClick={() => setArea('dentists')}>Odontólogos</button>
     {session.role === 'ADMIN' && <button aria-current={area === 'team' ? 'page' : undefined} onClick={() => setArea('team')}>Equipo del consultorio</button>}
+    </>}
     </nav><div className="account"><small>{session.email}</small><button onClick={async () => {
       try { await api('/logout', 'POST'); reset() } catch (e) { setError(message(e)) }
     }}>Cerrar sesión</button></div></aside>
-    <main className="content"><header className="topline"><b>{session.clinicName}</b><span>{session.role === 'ADMIN' ? 'Administración' : 'Recepción'}</span></header>
+    <main className="content"><header className="topline"><b>{session.clinicName}</b><span>{roleName[session.role]}</span></header>
       {error && <p role="alert">{error}</p>}
-      {area === 'agenda' && <Agenda timeZone={session.timeZone}/>}
+      {clinical ? <Records timeZone={session.timeZone}/> : <>{area === 'agenda' && <Agenda timeZone={session.timeZone}/>}
       {area === 'patients' && <Patients/>}
       {area === 'dentists' && <Dentists admin={session.role === 'ADMIN'} timeZone={session.timeZone}/>}
-      {area === 'team' && <Team/>}</main></div>
+      {area === 'team' && <Team/>}</>}</main></div>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

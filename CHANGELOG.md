@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## En desarrollo · Expediente clínico
+
+- Vinculación de una cuenta a un odontólogo activo y consulta de todos los expedientes de su consultorio.
+- Historial paginado de notas con autor y fecha del servidor. La baja del profesional conserva la autoría y bloquea sus nuevas consultas y escrituras.
+
 ## En desarrollo · Operación diaria
 
 - Agenda inicial por fecha, alta y cancelación de citas y disponibilidad semanal por profesional.

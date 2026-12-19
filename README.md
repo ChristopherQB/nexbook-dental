@@ -60,6 +60,11 @@ Spring Boot organiza el código en los módulos [identity](src/main/java/mx/nexb
 | GET /api/appointments?date=AAAA-MM-DD | Administración y recepción | Agenda de una fecha, incluidos los registros cancelados. |
 | POST /api/appointments | Administración y recepción | Recibe dentistId, patientId, date, startsAt y endsAt. Devuelve el UUID de la cita. |
 | PUT /api/appointments/{id}/cancelled | Administración y recepción | Cancela la cita y libera el horario para una nueva reserva. |
+| POST /api/dentists/{id}/account | Administración | Vincula un correo y una contraseña a la ficha de un profesional activo. |
+| GET /api/clinical/patients/{id}/notes?page=0 | Odontólogo activo | Consulta las notas de cualquier paciente de su consultorio, ordenadas de la más reciente a la más antigua. |
+| POST /api/clinical/patients/{id}/notes | Odontólogo activo | Agrega una nota de hasta 4000 caracteres. El servidor asigna autor y fecha. |
+
+Para probar el expediente, registra un paciente y un odontólogo ficticios. En **Equipo del consultorio**, crea una cuenta con el rol **Odontología** y vincúlala a su ficha. Inicia sesión con esa cuenta, busca al paciente en **Expedientes**, abre su historial y agrega una nota. El paciente puede carecer de citas previas. Una segunda cuenta clínica activa del mismo consultorio puede leer la nota con su autor original. La baja del autor conserva sus notas y revoca su acceso.
 
 El módulo [dentists](src/main/java/mx/nexbook/dental/dentists) mantiene las fichas profesionales. La [migración V2](src/main/resources/db/migration/V2__dentist_directory.sql) incorpora su tabla e índice de consulta al esquema inicial.
 

@@ -238,6 +238,56 @@ class ClinicFlowTest {
     }
 
     @Test
+    void clinicalHistoryIsSharedWithinClinicAndRevokedOnDeactivation() throws Exception {
+        Browser admin = registeredClinic();
+        Browser foreign = registeredClinic();
+        String writerId = createNamed(admin, "/dentists");
+        String reviewerId = createNamed(admin, "/dentists");
+        String patient = createNamed(admin, "/patients");
+        String anotherPatient = createNamed(admin, "/patients");
+        String path = "/clinical/patients/" + patient + "/notes";
+        String foreignPath = "/clinical/patients/" + createNamed(foreign, "/patients") + "/notes";
+        String email = email();
+        String account = "/dentists/" + writerId + "/account";
+        foreign.json("POST", account, credentials(email), 404);
+        admin.json("POST", account, credentials(email), 201);
+        admin.json("POST", account, credentials(email()), 409);
+        Browser writer = new Browser();
+        writer.login(email, 204);
+        String reviewerEmail = email();
+        admin.json("POST", "/dentists/" + reviewerId + "/account", credentials(reviewerEmail), 201);
+        Browser reviewer = new Browser();
+        reviewer.login(reviewerEmail, 204);
+        assertThat(writer.get("/patients").get("total").asLong()).isEqualTo(2);
+        assertThat(writer.get("/session").get("role").asString()).isEqualTo("DENTIST");
+        writer.json("POST", path, Map.of("body", "  "), 400);
+        writer.json("POST", path, Map.of("body", "Nota ficticia", "authorId", reviewerId), 201);
+        writer.json("POST", "/clinical/patients/" + anotherPatient + "/notes", Map.of("body", "Entrada ficticia"), 201);
+        var note = reviewer.get(path).get("notes").get(0);
+        assertThat(note.get("body").asString()).isEqualTo("Nota ficticia");
+        String authorName = admin.get("/dentists").valueStream()
+                .filter(d -> d.get("id").asString().equals(writerId)).findFirst().orElseThrow().get("name").asString();
+        assertThat(note.get("author").asString()).isEqualTo(authorName);
+        assertThat(note.get("recordedAt").asString()).isNotBlank();
+        assertThat(admin.send("GET", path, null, null, false).statusCode()).isEqualTo(403);
+        String staffEmail = email();
+        admin.json("POST", "/members", credentials(staffEmail), 201);
+        Browser staff = new Browser();
+        staff.login(staffEmail, 204);
+        staff.json("POST", path, Map.of("body", "Denegado"), 403);
+        assertThat(staff.send("GET", path, null, null, false).statusCode()).isEqualTo(403);
+        assertThat(writer.send("GET", foreignPath, null, null, false).statusCode()).isEqualTo(404);
+        writer.json("POST", foreignPath, Map.of("body", "Denegado"), 404);
+        writer.json("POST", "/patients", Map.of("name", "Denegado"), 403);
+        admin.json("PUT", "/dentists/" + writerId + "/inactive", Map.of(), 204);
+        assertThat(writer.send("GET", path, null, null, false).statusCode()).isEqualTo(403);
+        assertThat(writer.send("GET", "/patients", null, null, false).statusCode()).isEqualTo(403);
+        writer.json("POST", path, Map.of("body", "Denegado"), 403);
+        new Browser().login(email, 401);
+        assertThat(reviewer.get(path).get("notes")).hasSize(1);
+    }
+
+    @Test
     void openApiDescribesThePatientDirectory() throws Exception {
         var response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
                 URI.create("http://127.0.0.1:" + port + "/v3/api-docs")).build(),

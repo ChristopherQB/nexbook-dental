@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -21,6 +22,13 @@ class IdentityController {
                         @NotNull @Valid Credentials credentials) {}
     record SessionView(String clinicName, String timeZone, String email, String role) {}
     record Token(String token) {}
+
+    @PostMapping("/dentists/{id}/account")
+    @ResponseStatus(HttpStatus.CREATED)
+    void linkDentist(@AuthenticationPrincipal ClinicUser user, @PathVariable UUID id,
+                    @Valid @RequestBody Credentials credentials) {
+        identity.addDentist(user.clinicId(), id, credentials);
+    }
 
     @GetMapping("/csrf")
     Token csrf(CsrfToken token) { return new Token(token.getToken()); }

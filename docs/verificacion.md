@@ -1,5 +1,12 @@
 # Registro de verificación
 
+## Expediente clínico · 19 de diciembre de 2026
+
+- La primera compilación detectó dos parámetros de lambda llamados `auth` en la configuración de seguridad. Se renombró el parámetro interno y se repitió la compilación desde cero.
+- TypeScript y Vite compilaron la interfaz. Maven completó `clean verify` con PostgreSQL local. Se ejecutaron 11 pruebas, sin fallos, errores ni omisiones. El caso clínico cubrió lectura entre dos odontólogos del mismo consultorio, autoría asignada por el servidor, acceso denegado a recepción y administración, aislamiento entre consultorios y revocación de sesiones clínicas tras la baja.
+- Se respaldó la demo V4 y se restauró en una base separada. En Edge a 390 píxeles se vinculó una cuenta profesional, se abrió el expediente de un paciente sin cita, se guardó una nota ficticia y se comprobó su autor tras recargar.
+- Se instaló el mismo JAR en el puerto 8080. Flyway aplicó V5 a la demo. Se verificaron por HTTP el acceso administrativo, el acceso profesional y la lectura del historial ficticio con el rol DENTIST. Las claves de demostración se mantienen fuera del repositorio.
+
 ## Primera entrega · 18 de diciembre de 2026
 
 | Comprobación | Resultado observado |

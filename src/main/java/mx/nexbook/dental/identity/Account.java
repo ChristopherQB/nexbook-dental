@@ -11,21 +11,24 @@ class Account {
     @Id
     private UUID id;
     private UUID clinicId;
+    private UUID dentistId;
     private String email;
     private String passwordHash;
     private String role;
 
     protected Account() {}
 
-    Account(UUID clinicId, String email, String passwordHash, String role) {
+    Account(UUID clinicId, UUID dentistId, String email, String passwordHash, String role) {
         this.id = UUID.randomUUID();
         this.clinicId = clinicId;
+        this.dentistId = dentistId;
         this.email = email;
         this.passwordHash = passwordHash;
         this.role = role;
     }
 
-    ClinicUser principal() { return new ClinicUser(clinicId, email, passwordHash, role); }
+    ClinicUser principal() { return new ClinicUser(clinicId, dentistId, email, passwordHash, role); }
+    UUID dentistId() { return dentistId; }
     String email() { return email; }
     String role() { return role; }
 }

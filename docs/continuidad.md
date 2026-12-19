@@ -58,9 +58,11 @@ La reserva de citas utilizará esa disponibilidad en una historia posterior.
 
 Al pasar de V2 a V4, guardar un archivo PostgreSQL de formato personalizado bajo `.local/backups` y restaurarlo en una base nueva del clúster de demostración. La operación incluye todos los consultorios locales. Verificar el historial de Flyway y los recuentos de tablas sobre la copia. El respaldo se conserva fuera de Git y la restauración nunca sustituye la base activa. Esta entrega cubre la demo nativa de Windows.
 
-## Próxima historia · NB-009 · Acceso clínico
+## NB-009 · Acceso clínico y notas de expediente
 
 Para iniciar el expediente clínico, vincular una cuenta de odontólogo con su ficha profesional dentro del consultorio. Definir el alcance de lectura y firma de notas, el acceso después de la baja y los permisos de recepción. El criterio inicial es que una cuenta de recepción pueda gestionar citas sin consultar contenido clínico y que una cuenta profesional de otra clínica no pueda abrir el expediente.
+
+**Decisión del usuario antes de V5.** Un odontólogo activo puede abrir el expediente de cualquier paciente de su consultorio, incluso sin una cita asignada. Administración vincula una cuenta a una única ficha profesional. La cuenta clínica busca pacientes, lee notas y agrega entradas con autor y fecha fijados por el servidor. Recepción y administración carecen de acceso al contenido clínico en esta entrega. La baja profesional revoca el acceso clínico incluso desde sesiones ya abiertas. Corregir una nota exige agregar una nueva entrada. Los datos de demostración son ficticios.
 
 ## Cambios de requisitos
 

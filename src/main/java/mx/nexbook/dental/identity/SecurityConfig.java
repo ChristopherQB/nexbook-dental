@@ -8,6 +8,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.authorization.AuthorizationDecision;
 
 @Configuration
 class SecurityConfig {
@@ -17,7 +18,7 @@ class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain security(HttpSecurity http) throws Exception {
+    SecurityFilterChain security(HttpSecurity http, IdentityService identity) throws Exception {
         return http.authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/index.html", "/assets/**", "/error", "/api/csrf",
                         "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
@@ -26,7 +27,10 @@ class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/dentists", "/api/dentists/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/dentists/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/dentists/**").hasRole("ADMIN")
-                .requestMatchers("/api/**").authenticated()
+                .requestMatchers("/api/clinical/**").hasRole("DENTIST")
+                .requestMatchers(HttpMethod.GET, "/api/patients", "/api/session").access((authentication, context) ->
+                        new AuthorizationDecision(authentication.get().getPrincipal() instanceof ClinicUser user && identity.isActive(user)))
+                .requestMatchers("/api/**").hasAnyRole("ADMIN", "RECEPTION")
                 .anyRequest().denyAll())
             .formLogin(form -> form.loginProcessingUrl("/api/login").usernameParameter("email")
                 .successHandler((req, res, auth) -> res.setStatus(HttpServletResponse.SC_NO_CONTENT))

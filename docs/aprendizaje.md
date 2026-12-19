@@ -1,5 +1,19 @@
 # Recorrido educativo · Registrar y editar un paciente
 
+## Cómo se conserva el historial de una pieza
+
+Desde **Expedientes**, abre un paciente, entra en **Odontograma** y selecciona una pieza. **Sin registro** indica que todavía no se guardó una observación. **Sin hallazgo** es un estado que un profesional registró expresamente.
+
+`OdontogramController` valida el código de pieza, el estado, la longitud del detalle y la revisión anterior. `OdontogramService.current` selecciona la revisión más reciente de cada pieza. `history` devuelve revisiones de una sola pieza en páginas de 15. Los tres métodos reutilizan la autorización clínica del expediente.
+
+Para comprender `append`, abre la misma pieza en dos pestañas. Guarda en la primera y después intenta guardar en la segunda. La consulta exige que la revisión enviada coincida con la última. La clave primaria de V6 impide que dos transacciones confirmen el mismo número de revisión. Ante un conflicto, la interfaz conserva el texto del formulario mientras revisas el historial. El caso se reproduce con `mvn "-Dtest=ClinicFlowTest#odontogramKeepsEachToothHistoryAndRejectsStaleOrForeignWrites" test`.
+
+| Operación | Ruta bajo /api/clinical/patients/{patient}/odontogram | Resultado |
+|---|---|---|
+| GET | Raíz | Estado más reciente de las piezas con registros |
+| GET | /{tooth}?page=0 | Historial por pieza |
+| POST | /{tooth} | Nueva revisión con finding, detail y previousRevision |
+
 **Objetivo.** Poder explicar, reproducir y verificar la regla «una cuenta sólo accede a los pacientes de su consultorio». Empieza con un consultorio y una cuenta ficticios creados desde la aplicación. Reproduce el flujo en una rama de estudio. Utiliza la prueba de acceso entre consultorios como criterio de finalización.
 
 ## Del formulario a la tabla

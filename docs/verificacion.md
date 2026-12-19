@@ -1,5 +1,12 @@
 # Registro de verificación
 
+## Odontograma por pieza · 19 de diciembre de 2026
+
+- TypeScript y Vite compilaron el cliente. Maven completó `clean verify` contra PostgreSQL local con 12 pruebas, 0 fallos, 0 errores y 0 omitidas. La nueva prueba verificó revisiones concurrentes, conservación de observaciones, piezas inválidas, permisos y aislamiento entre consultorios.
+- El primer respaldo falló porque la instancia de PostgreSQL de la demo estaba detenida. Se inició ese clúster, se repitió el respaldo y se restauró en una base de ensayo independiente.
+- En Edge a 390 píxeles se verificaron 32 botones de dentición permanente, 20 de temporal, registro de observaciones y lectura tras recargar. La segunda pestaña recibió un conflicto al guardar una edición obsoleta. Tras revisar la nueva observación pudo guardar su propia revisión.
+- El mismo JAR se instaló en la demo. Flyway aplicó V6 y la cuenta profesional consultó el odontograma de su paciente ficticio con HTTP 200.
+
 ## Expediente clínico · 19 de diciembre de 2026
 
 - La primera compilación detectó dos parámetros de lambda llamados `auth` en la configuración de seguridad. Se renombró el parámetro interno y se repitió la compilación desde cero.

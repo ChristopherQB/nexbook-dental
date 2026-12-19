@@ -66,4 +66,16 @@ Para iniciar el expediente clínico, vincular una cuenta de odontólogo con su f
 
 ## Cambios de requisitos
 
+### NB-010 · Odontograma por pieza
+
+Como odontólogo activo quiero seleccionar una pieza del paciente y registrar su estado, para que otro profesional de mi consultorio pueda consultar qué observé y cuándo. La primera versión abarca piezas permanentes y temporales con numeración FDI. Permite registrar una observación de la pieza completa. La ficha vacía significa «sin registro».
+
+**Impacto previsto antes de V6.** Se añade una tabla de observaciones con pieza, estado, detalle, autor y revisión. Cada cambio crea una fila. Al enviar una versión desactualizada, la API responde 409 y el odontólogo puede revisar el cambio antes de volver a guardar. Se reutilizan los permisos de expediente y los vínculos de paciente y autor con su consultorio. Las notas clínicas existentes conservan su contrato. Las superficies individuales quedan para una ampliación.
+
+La numeración se basa en el sistema de dos dígitos para identificar piezas. [ISO 3950](https://committee.iso.org/standard/68292.html?browse=tc)
+
+### Próxima historia · NB-011 · Catálogo de servicios
+
+Como administrador quiero registrar un servicio dental con nombre y precio en MXN para que el equipo lo pueda seleccionar al preparar un plan. Probar aislamiento entre consultorios, precisión de centavos, rechazo de precios negativos y baja lógica. Antes de relacionar servicios con presupuestos, definir cómo conservar el precio acordado si cambia el catálogo.
+
 Antes de implementar un cambio, abrir una solicitud con motivo, comportamiento actual y propuesto, alternativas, impacto en permisos, datos existentes, API, interfaz y pruebas. Registrar la decisión y los criterios de aceptación. Una decisión arquitectónica nueva se documenta en otro ADR que mencione al anterior.

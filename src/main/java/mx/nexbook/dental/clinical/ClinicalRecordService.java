@@ -41,7 +41,7 @@ class ClinicalRecordService {
                 .params(UUID.randomUUID(), user.clinicId(), patient, user.dentistId(), body.strip()).update();
     }
 
-    private void requireAccess(ClinicUser user, UUID patient) {
+    void requireAccess(ClinicUser user, UUID patient) {
         db.sql("select id from dentist where id = ? and clinic_id = ? and active for share")
                 .param(user.dentistId()).param(user.clinicId()).query(UUID.class).optional()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN));

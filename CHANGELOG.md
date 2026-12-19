@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## En desarrollo · Odontograma por pieza
+
+- Selección de piezas permanentes y temporales desde el expediente clínico. El mapa muestra el último estado registrado y permite consultar las revisiones anteriores con su autor.
+- Migración V6 y control de concurrencia por paciente y pieza. Una actualización sobre una revisión desactualizada devuelve 409.
+
 ## En desarrollo · Expediente clínico
 
 - Vinculación de una cuenta a un odontólogo activo y consulta de todos los expedientes de su consultorio.

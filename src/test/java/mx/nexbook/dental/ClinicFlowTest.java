@@ -238,6 +238,42 @@ class ClinicFlowTest {
     }
 
     @Test
+    void odontogramKeepsEachToothHistoryAndRejectsStaleOrForeignWrites() throws Exception {
+        Browser admin = registeredClinic(), other = registeredClinic();
+        String dentist = createNamed(admin, "/dentists"), email = email();
+        admin.json("POST", "/dentists/" + dentist + "/account", credentials(email), 201);
+        Browser writer = new Browser(), secondSession = new Browser();
+        writer.login(email, 204);
+        secondSession.login(email, 204);
+        String path = "/clinical/patients/" + createNamed(admin, "/patients") + "/odontogram";
+        String foreign = "/clinical/patients/" + createNamed(other, "/patients") + "/odontogram";
+        var first = Map.of("previousRevision", 0, "finding", "OBSERVATION", "detail", "Registro ficticio");
+        var revised = Map.of("previousRevision", 1, "finding", "RESTORATION", "detail", "Segunda revisión");
+        assertThat(writer.get(path)).isEmpty();
+        writer.json("POST", path + "/59", first, 400);
+        writer.json("POST", path + "/11", revised, 409);
+        writer.json("POST", foreign + "/11", first, 404);
+        admin.json("POST", path + "/11", first, 403);
+        race(writer, secondSession, path + "/11", first, first);
+        writer.json("POST", path + "/11", revised, 201);
+        writer.json("POST", path + "/11", revised, 409);
+        writer.json("POST", path + "/85", first, 201);
+        var summary = secondSession.get(path);
+        assertThat(summary).hasSize(2);
+        assertThat(summary.get(0).get("finding").asString()).isEqualTo("RESTORATION");
+        var history = writer.get(path + "/11").get("items");
+        assertThat(history).hasSize(2);
+        assertThat(history.get(0).get("revision").asInt()).isEqualTo(2);
+        assertThat(history.get(1).get("detail").asString()).isEqualTo("Registro ficticio");
+        assertThat(history.get(1).get("author").asString()).isNotBlank();
+        assertThat(writer.get(path + "/85").get("items")).hasSize(1);
+        assertThat(writer.send("GET", foreign, null, null, false).statusCode()).isEqualTo(404);
+        admin.json("PUT", "/dentists/" + dentist + "/inactive", Map.of(), 204);
+        assertThat(writer.send("GET", path, null, null, false).statusCode()).isEqualTo(403);
+        writer.json("POST", path + "/85", revised, 403);
+    }
+
+    @Test
     void clinicalHistoryIsSharedWithinClinicAndRevokedOnDeactivation() throws Exception {
         Browser admin = registeredClinic();
         Browser foreign = registeredClinic();

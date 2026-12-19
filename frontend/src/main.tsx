@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { api, ApiError, message, type Session } from './api'
 import { Patients } from './patients'
 import { Team } from './team'
+import { Dentists } from './dentists'
 import './style.css'
 
 function Brand() {
@@ -48,7 +49,7 @@ function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [area, setArea] = useState<'patients' | 'team'>('patients')
+  const [area, setArea] = useState<'patients' | 'team' | 'dentists'>('patients')
   function reset() { setSession(null); setArea('patients'); setError('') }
   async function load() {
     setLoading(true); setError('')
@@ -66,11 +67,15 @@ function App() {
   if (!session) return <Access onLogin={setSession}/>
   return <div className="workspace"><aside><Brand/><nav aria-label="Consultorio">
     <button aria-current={area === 'patients' ? 'page' : undefined} onClick={() => setArea('patients')}>Directorio de pacientes</button>
+    <button aria-current={area === 'dentists' ? 'page' : undefined} onClick={() => setArea('dentists')}>Odontólogos</button>
     {session.role === 'ADMIN' && <button aria-current={area === 'team' ? 'page' : undefined} onClick={() => setArea('team')}>Equipo del consultorio</button>}
     </nav><div className="account"><small>{session.email}</small><button onClick={async () => {
       try { await api('/logout', 'POST'); reset() } catch (e) { setError(message(e)) }
     }}>Cerrar sesión</button></div></aside>
     <main className="content"><header className="topline"><b>{session.clinicName}</b><span>{session.role === 'ADMIN' ? 'Administración' : 'Recepción'}</span></header>
-      {error && <p role="alert">{error}</p>}{area === 'patients' ? <Patients/> : <Team/>}</main></div>
+      {error && <p role="alert">{error}</p>}
+      {area === 'patients' && <Patients/>}
+      {area === 'dentists' && <Dentists admin={session.role === 'ADMIN'}/>}
+      {area === 'team' && <Team/>}</main></div>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

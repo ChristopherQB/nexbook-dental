@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## En desarrollo · NB-005 · Directorio de odontólogos
+
+- Alta administrativa, consulta por rol y baja lógica con conservación del identificador.
+- Migración V2, interfaz React y prueba HTTP de permisos, aislamiento y baja repetida.
+
 ## En desarrollo · Primera entrega local · 2026-12-18
 
 - Alta transaccional de consultorios y administradores, inicio y cierre de sesión y cuentas de recepción.

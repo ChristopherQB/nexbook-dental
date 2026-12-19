@@ -19,3 +19,10 @@
 - **Prueba en navegador.** El primer guion intentó rellenar el correo antes de que terminara el cierre de sesión. Se esperó a que apareciera el encabezado de acceso antes de rellenarlo. El recorrido completo pasó después del cambio.
 
 La captura del README proviene de la aplicación ejecutada en Edge con tres pacientes ficticios.
+
+## Directorio de odontólogos · NB-005
+
+- Maven completó `clean verify` con Java 21 y PostgreSQL 18.6 dedicado. Se ejecutaron 7 pruebas, con 0 fallos, 0 errores y 0 omitidas.
+- Flyway aplicó V2 sobre la base con V1 existente. El nuevo recorrido HTTP verificó que otro consultorio recibe 404 al intentar la baja y que recepción recibe 403 al intentar registrar o desactivar. La baja repetida devolvió 204, conservó el UUID y ocultó el registro en recepción.
+- TypeScript y Vite compilaron la interfaz. En Edge se verificaron dos sesiones, alta, consulta, cancelación y confirmación de baja. En un ancho de 390 píxeles se verificaron el listado de recepción y la ausencia de desplazamiento horizontal de la página.
+- La demo nativa arrancó con el JAR actualizado en 127.0.0.1:8080. La verificación de Compose y Testcontainers sigue pendiente porque el motor Docker local continúa sin responder.

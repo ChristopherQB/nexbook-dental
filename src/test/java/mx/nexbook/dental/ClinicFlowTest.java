@@ -103,6 +103,34 @@ class ClinicFlowTest {
     }
 
     @Test
+    void dentistDirectoryRetainsIdentityAndEnforcesClinicAndRoleScope() throws Exception {
+        Browser admin = registeredClinic();
+        Browser otherAdmin = registeredClinic();
+        admin.json("POST", "/dentists", Map.of("name", " "), 400);
+        JsonNode dentist = admin.json("POST", "/dentists", Map.of("name", "  Profesional ficticio  "), 201);
+        String id = dentist.get("id").asString();
+        String path = "/dentists/" + id + "/inactive";
+        assertThat(dentist.get("name").asString()).isEqualTo("Profesional ficticio");
+        assertThat(dentist.get("active").asBoolean()).isTrue();
+        assertThat(otherAdmin.get("/dentists")).isEmpty();
+        otherAdmin.json("PUT", path, Map.of(), 404);
+
+        String email = email();
+        admin.json("POST", "/members", credentials(email), 201);
+        Browser reception = new Browser();
+        reception.login(email, 204);
+        assertThat(reception.get("/dentists").get(0).get("id").asString()).isEqualTo(id);
+        reception.json("POST", "/dentists", Map.of("name", "Fuera de permiso"), 403);
+        reception.json("PUT", path, Map.of(), 403);
+        admin.json("PUT", path, Map.of(), 204);
+        admin.json("PUT", path, Map.of(), 204);
+        assertThat(reception.get("/dentists")).isEmpty();
+        JsonNode retained = admin.get("/dentists").get(0);
+        assertThat(retained.get("id").asString()).isEqualTo(id);
+        assertThat(retained.get("active").asBoolean()).isFalse();
+    }
+
+    @Test
     void openApiDescribesThePatientDirectory() throws Exception {
         var response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
                 URI.create("http://127.0.0.1:" + port + "/v3/api-docs")).build(),

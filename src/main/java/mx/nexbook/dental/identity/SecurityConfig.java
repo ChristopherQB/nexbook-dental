@@ -23,6 +23,8 @@ class SecurityConfig {
                         "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/clinics").permitAll()
                 .requestMatchers("/api/members", "/api/members/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/dentists").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/dentists/**").hasRole("ADMIN")
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().denyAll())
             .formLogin(form -> form.loginProcessingUrl("/api/login").usernameParameter("email")

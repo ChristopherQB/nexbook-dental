@@ -20,15 +20,25 @@
 | 5 · Recursos | 14 inventario, 15 laboratorios, 17 notificaciones | Movimientos de existencias, seguimiento de pedidos y avisos internos sin proveedor de pago. |
 | 6 · Administración | 18 reportes, 19 auditoría, 20 respaldos y restauración | Conciliar cifras, consultar trazabilidad de cambios y verificar una restauración con datos ficticios. |
 
-## Próximo ticket · NB-005
+## Implementado y verificado localmente · NB-005
 
 **Historia.** Como administrador quiero dar de alta odontólogos en mi consultorio para asignarles citas en la siguiente historia.
 
-**Alcance propuesto.** Registrar nombre visible, estado activo y consultorio. Una cuenta de acceso y una ficha de odontólogo representan conceptos independientes. Recepción podrá listar profesionales activos. La administración podrá registrar y desactivar. Antes de programar, acordar qué campos y permisos necesita el flujo.
+**Alcance.** Registrar nombre visible, estado activo y consultorio. Una cuenta de acceso y una ficha de odontólogo representan conceptos independientes. Recepción lista profesionales activos. Administración registra y desactiva.
 
 **Aceptación propuesta.** Crear dos consultorios. Registrar un odontólogo en el primero. Comprobar que nadie del segundo pueda leerlo o desactivarlo. Comprobar que desactivarlo conserve su identidad para las citas históricas. Entregar migración V2, API, interfaz mínima y prueba de aislamiento.
 
-Antes de NB-005, cerrar la verificación de Compose de NB-004 y registrar su resultado en el historial. Las historias son tickets locales listos para trasladar al repositorio remoto.
+**Impacto acordado para la implementación.** La migración V2 añade una tabla independiente de odontólogos con UUID, consultorio, nombre y estado. Las filas existentes de pacientes y cuentas conservan su contrato. El alta y la baja lógica quedan reservadas a administración. La lista de administración incluye inactivos y la de recepción sólo activos. Dos fichas pueden compartir nombre y se distinguen por UUID. La baja se expresa con PUT a un subrecurso de inactividad y se puede repetir. Ningún formulario de este ticket crea credenciales. El directorio se incorpora a la navegación de ambos roles.
+
+La verificación de Compose de NB-004 sigue abierta. Las historias son tickets locales listos para trasladar al repositorio remoto.
+
+## Próximo ticket · NB-006 · Disponibilidad semanal
+
+**Historia.** Como administrador quiero definir los horarios de atención de cada odontólogo para que recepción pueda consultar cuándo atiende.
+
+**Criterios propuestos.** Los intervalos se asocian al consultorio, odontólogo y día de la semana. La hora de inicio precede a la de fin. Dos intervalos de un mismo profesional pueden tocarse en sus extremos. Un solapamiento debe rechazarse incluso ante escrituras concurrentes. Recepción consulta horarios de profesionales activos dentro de su clínica. Antes de implementar, documentar cómo se representará la zona horaria del consultorio.
+
+La reserva de citas utilizará esa disponibilidad en una historia posterior.
 
 ## Dos líneas de trabajo
 

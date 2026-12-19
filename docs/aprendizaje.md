@@ -53,3 +53,13 @@ Los constructores inyectan las dependencias explícitas. Los constructores vací
 2. Implementa la lectura del directorio en tu rama desde entidad hasta controlador. Registra dos consultorios ficticios, da de alta un paciente en el primero y predice la respuesta para cada sesión. Ejecuta `mvn "-Dtest=ClinicFlowTest#patientDirectoryIsIsolatedAndRejectsStaleEdits" test` con Docker o con la base dedicada de pruebas.
 3. Abre la misma ficha en dos pestañas, edita el teléfono en una y guarda otro valor desde la segunda. Explica qué representa el 409 y verifica qué valor quedó almacenado al volver al directorio.
 4. Traza en el código qué impide a recepción agregar otra cuenta. Ejecuta la prueba de permisos. Anota el comando, resultado observado, explicación propia y dudas en la PR de tu rama educativa.
+
+## Siguiente recorrido · Dar de baja a un odontólogo
+
+`Dentist` crea una ficha activa con UUID propio y el identificador del consultorio. Su método `view` entrega un `DentistView` con los tres campos que necesita React. El controlador recibe el nombre en `Registration` y valida su longitud y contenido. Al listar, `ClinicUser.isAdministrator` consulta la autoridad de la sesión. Así `DentistController.directory` decide si incluye a los profesionales inactivos.
+
+`DentistService.register` guarda la nueva entidad dentro de una transacción. `directory` transforma filas en DTO. En `DentistRepository.directory`, la anotación `@Query` expresa en JPQL el filtro de consultorio y estado. `deactivate` actualiza la fila mediante un único UPDATE condicionado a UUID y consultorio. `@Modifying` indica a Spring Data que la consulta modifica filas. El servicio traduce cero filas afectadas a 404. Repetir la baja sobre la misma ficha permite que un cliente reintente una petición cuya respuesta perdió.
+
+En la interfaz, `Dentists.refresh` vuelve a leer el directorio, `register` envía el nombre y `deactivate` solicita la baja después de confirmarla. El usuario puede cancelar antes de enviar la petición. La cadena de seguridad de Spring aplica el permiso aunque alguien llame al endpoint directamente.
+
+Para reproducir la funcionalidad, abre una sesión de administración y otra de recepción. Predice el contenido de cada lista tras la baja y compruébalo. Localiza la condición del UPDATE que distingue una ficha ajena. Ejecuta `mvn "-Dtest=ClinicFlowTest#dentistDirectoryRetainsIdentityAndEnforcesClinicAndRoleScope" test` y explica por qué una sesión recibe 403 y otra 404.

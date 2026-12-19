@@ -61,6 +61,10 @@ td { overflow-wrap: anywhere; }
 .actions { justify-content: flex-start; }
 .pager, .member { margin-top: 1rem; }
 .member { display: grid; padding-top: .8rem; border-top: 1px solid #e0e4d8; overflow-wrap: anywhere; }
+.dentist-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; align-items: start; }
+.dentist-row { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; padding-block: 1rem; border-bottom: 1px solid #e0e4d8; overflow-wrap: anywhere; }
+.dentist-row small { display: block; }
+.confirm p { margin-bottom: .5rem; }
 .team-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
 [role=alert] { color: #8e322b; }
 .success:not(:empty) { color: #235b41; margin-bottom: .8rem; }

@@ -14,4 +14,8 @@ public final class ClinicUser extends User {
     }
 
     public UUID clinicId() { return clinicId; }
+
+    public boolean isAdministrator() {
+        return getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+    }
 }

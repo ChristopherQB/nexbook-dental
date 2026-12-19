@@ -16,6 +16,7 @@ docker compose up --build -d
 3. Abre [NEXBOOK Dental](http://127.0.0.1:8080). Selecciona **Registrar un consultorio**, escribe un nombre ficticio, un correo como `administracion@example.test` y una contraseña propia de al menos 12 caracteres.
 4. Registra un paciente ficticio y búscalo por nombre. Desde **Equipo del consultorio**, crea una cuenta de recepción y entra con ella en una ventana privada.
 5. En otra sesión, registra un segundo consultorio y comprueba que su directorio empieza vacío.
+6. Desde **Odontólogos**, registra un profesional ficticio como administrador. En recepción aparece en la lista de activos. Confirma su baja en administración y vuelve a abrir el directorio en recepción para comprobar el cambio.
 
 El cliente y la API comparten el puerto 8080. Si la demo nativa ya ocupa ese puerto, configura `APP_PORT=8081` en `.env` y abre el puerto 8081. La primera compilación descarga imágenes y dependencias. `docker compose down` detiene los servicios y conserva el volumen. La base de datos queda dentro de la red de Compose. Consulta los resultados observados en el [registro de verificación](docs/verificacion.md).
 
@@ -47,6 +48,11 @@ Spring Boot organiza el código en los módulos [identity](src/main/java/mx/nexb
 | GET /api/patients?q=&page=0 | Administración y recepción | Lista paginada con items, total y pages |
 | POST /api/patients | Administración y recepción | Registra name y phone opcional |
 | PUT /api/patients/{id} | Administración y recepción | Actualiza con name, phone y la última version recibida |
+| GET /api/dentists | Administración y recepción | Lista profesionales del consultorio. Recepción ve sólo activos. |
+| POST /api/dentists | Administración | Registra un odontólogo activo a partir de su nombre (name). |
+| PUT /api/dentists/{id}/inactive | Administración | Da de baja al profesional y conserva su UUID. Repetir la operación devuelve 204. |
+
+El módulo [dentists](src/main/java/mx/nexbook/dental/dentists) mantiene las fichas profesionales. La [migración V2](src/main/resources/db/migration/V2__dentist_directory.sql) incorpora su tabla e índice de consulta al esquema inicial.
 
 Las operaciones de escritura requieren cookie de sesión y token CSRF. El directorio obtiene el identificador de consultorio del usuario autenticado. Swagger UI permite consultar los controladores y sus modelos. Los filtros de inicio y cierre de sesión están descritos en la tabla anterior. [Swagger UI local](http://127.0.0.1:8080/swagger-ui/index.html) · [OpenAPI JSON](http://127.0.0.1:8080/v3/api-docs)
 

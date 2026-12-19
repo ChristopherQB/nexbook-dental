@@ -63,3 +63,13 @@ Los constructores inyectan las dependencias explícitas. Los constructores vací
 En la interfaz, `Dentists.refresh` vuelve a leer el directorio, `register` envía el nombre y `deactivate` solicita la baja después de confirmarla. El usuario puede cancelar antes de enviar la petición. La cadena de seguridad de Spring aplica el permiso aunque alguien llame al endpoint directamente.
 
 Para reproducir la funcionalidad, abre una sesión de administración y otra de recepción. Predice el contenido de cada lista tras la baja y compruébalo. Localiza la condición del UPDATE que distingue una ficha ajena. Ejecuta `mvn "-Dtest=ClinicFlowTest#dentistDirectoryRetainsIdentityAndEnforcesClinicAndRoleScope" test` y explica por qué una sesión recibe 403 y otra 404.
+
+## Del horario semanal a la cita
+
+`AvailabilityController` valida día y horas. `AvailabilityService.add` bloquea la fila del odontólogo activo mediante `@Lock(PESSIMISTIC_WRITE)` y comprueba el cruce con `WeeklyIntervalRepository.overlaps`. Una franja que termina a las 10:00 permite otra que empieza a las 10:00. Al quitarla, `remove` exige el mismo profesional y consultorio. La entidad `WeeklyInterval` sólo guarda el profesional, el día y las horas. El consultorio se obtiene de la relación con el profesional.
+
+`AgendaController.book` obtiene los identificadores y la fecha del DTO. `AgendaService.book` comprueba fecha local y disponibilidad. `requireBookingWindow` exige la transacción del llamador mediante `Propagation.MANDATORY`. Así conserva el bloqueo del profesional hasta confirmar o revertir la cita. Luego bloquea al paciente, busca cruces de ambos e inserta. La migración exige que ambos pertenezcan al consultorio de la cita incluso si se intenta guardar una referencia incorrecta. `JdbcClient` permite expresar las consultas con parámetros y usar la misma transacción de Spring que JPA.
+
+`day` reúne nombres y horarios de una fecha. `cancel` conserva la fila y marca el estado que la excluye de la búsqueda de cruces. En React, `Agenda` obtiene la fecha inicial en la zona del consultorio. `Day` presenta la lista y confirma cancelaciones. `Booking` consulta pacientes y disponibilidad para construir el DTO.
+
+Prueba dos reservas que compartan paciente y tengan profesionales distintos. Averigua por qué bloquear únicamente al profesional sería insuficiente. Ejecuta `mvn "-Dtest=ClinicFlowTest#competingBookingsProtectBothDentistAndPatient" test` y comprueba qué petición recibe 409.

@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, message } from './api'
+import { Availability } from './availability'
 
 type Dentist = { id: string; name: string; active: boolean }
 
-export function Dentists({ admin }: { admin: boolean }) {
+export function Dentists({ admin, timeZone }: { admin: boolean; timeZone: string }) {
+  const [selected, setSelected] = useState<Dentist | null>(null)
   const [rows, setRows] = useState<Dentist[] | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
@@ -36,6 +38,9 @@ export function Dentists({ admin }: { admin: boolean }) {
     } catch (e) { setError(message(e)) } finally { setPending(false) }
   }
 
+  if (selected) return <Availability key={selected.id} dentist={selected.id} name={selected.name} admin={admin}
+    timeZone={timeZone} close={() => { setSelected(null); void refresh() }}/>
+
   return <><div className="section-head"><div><p className="eyebrow">Directorio</p><h1>Odontólogos</h1></div></div>
     {error && <div role="alert">{error} <button onClick={refresh}>Actualizar directorio</button></div>}
     <p className="success" role="status">{notice}</p>
@@ -44,6 +49,7 @@ export function Dentists({ admin }: { admin: boolean }) {
         : rows.length === 0 ? <p className="empty">{admin ? 'Aún no hay odontólogos registrados.' : 'No hay odontólogos activos.'}</p>
         : <ul>{rows.map(d => <li className="dentist-row" key={d.id}>
           <div><b>{d.name}</b>{admin && <small>{d.active ? 'Activo' : 'Inactivo'}</small>}</div>
+          {d.active && <button onClick={() => setSelected(d)}>Ver horarios</button>}
           {admin && d.active && (confirmId === d.id ? <div className="confirm">
             <p>¿Dar de baja a {d.name}? Dejará de aparecer en el directorio de recepción.</p>
             <div className="actions"><button disabled={pending} onClick={() => deactivate(d)}>Confirmar baja</button>

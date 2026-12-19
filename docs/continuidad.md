@@ -32,7 +32,7 @@
 
 La verificación de Compose de NB-004 sigue abierta. Las historias son tickets locales listos para trasladar al repositorio remoto.
 
-## Próximo ticket · NB-006 · Disponibilidad semanal
+## NB-006 · Disponibilidad semanal
 
 **Historia.** Como administrador quiero definir los horarios de atención de cada odontólogo para que recepción pueda consultar cuándo atiende.
 
@@ -40,11 +40,27 @@ La verificación de Compose de NB-004 sigue abierta. Las historias son tickets l
 
 La reserva de citas utilizará esa disponibilidad en una historia posterior.
 
+**Decisión previa a V3.** Guardar en cada consultorio el identificador IANA de su zona horaria. Los consultorios nuevos y existentes empezarán con `America/Mexico_City`. Cada intervalo pertenece a un odontólogo, que determina su consultorio, y expresa día ISO (lunes = 1) y horas locales con precisión de minutos. Sólo se administran horarios de profesionales activos. Administración agrega y retira intervalos, recepción consulta. Antes de insertar, la transacción bloquea la fila del odontólogo y comprueba el solapamiento. Dos peticiones sobre el mismo profesional se procesan en orden. Pacientes y sesiones mantienen sus contratos previos y la sesión añade el campo timeZone.
+
+## NB-007 · Agenda diaria y reservas
+
+**Historia.** Administración y recepción necesitan reservar una cita para un paciente con un profesional activo y consultar la agenda del consultorio por fecha.
+
+**Decisión previa a V4.** Interpretar la fecha y las horas en la zona del consultorio. Admitir sólo citas futuras, dentro de una franja semanal completa del odontólogo. El paciente y el odontólogo deben pertenecer al consultorio autenticado. Bloquear primero al odontólogo y después al paciente antes de comprobar cruces e insertar. Los extremos contiguos son válidos. Cancelar libera el horario y conserva la fila en la agenda. Un cambio de disponibilidad o la baja posterior de un profesional conserva las reservas ya creadas para que el equipo pueda consultarlas y cancelarlas. El panel inicial mostrará las citas del día con opción de cambiar la fecha.
+
 ## Dos líneas de trabajo
 
 **Asistida.** Partir del último commit, elegir un ticket, describir criterios, diseñar el esquema y la API, implementar, probar, revisar el diff y actualizar el registro. Usar una rama por historia y una PR con evidencia. Etiquetar una release cuando pasen sus criterios.
 
 **Educativa.** Crear una rama de estudio para reproducir el mismo flujo. Empezar por la lectura guiada del directorio. Hacer una predicción antes de ejecutar cada prueba y explicar qué capa garantiza la regla. Incorporar ayuda después del primer intento propio. El estudiante puede comparar su solución con el commit asistido.
+
+## NB-008 · Respaldo local antes de actualizar la demo
+
+Al pasar de V2 a V4, guardar un archivo PostgreSQL de formato personalizado bajo `.local/backups` y restaurarlo en una base nueva del clúster de demostración. La operación incluye todos los consultorios locales. Verificar el historial de Flyway y los recuentos de tablas sobre la copia. El respaldo se conserva fuera de Git y la restauración nunca sustituye la base activa. Esta entrega cubre la demo nativa de Windows.
+
+## Próxima historia · NB-009 · Acceso clínico
+
+Para iniciar el expediente clínico, vincular una cuenta de odontólogo con su ficha profesional dentro del consultorio. Definir el alcance de lectura y firma de notas, el acceso después de la baja y los permisos de recepción. El criterio inicial es que una cuenta de recepción pueda gestionar citas sin consultar contenido clínico y que una cuenta profesional de otra clínica no pueda abrir el expediente.
 
 ## Cambios de requisitos
 

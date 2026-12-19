@@ -7,6 +7,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
@@ -128,6 +133,108 @@ class ClinicFlowTest {
         JsonNode retained = admin.get("/dentists").get(0);
         assertThat(retained.get("id").asString()).isEqualTo(id);
         assertThat(retained.get("active").asBoolean()).isFalse();
+    }
+
+    @Test
+    void weeklyIntervalsAreScopedOrderedAndRejectConcurrentOverlap() throws Exception {
+        Browser admin = registeredClinic();
+        Browser second = new Browser();
+        second.login(admin.get("/session").get("email").asString(), 204);
+        assertThat(admin.get("/session").get("timeZone").asString()).isEqualTo("America/Mexico_City");
+        String dentist = createNamed(admin, "/dentists");
+        String path = "/dentists/" + dentist + "/availability";
+        admin.json("POST", path, slot(1, "11:00", "10:00"), 400);
+        admin.json("POST", path, slot(8, "10:00", "11:00"), 400);
+        race(admin, second, path, slot(1, "09:00", "11:00"), slot(1, "10:00", "11:00"));
+        String id = admin.json("POST", path, slot(1, "11:00", "12:00"), 201).get("id").asString();
+        assertThat(admin.get(path)).hasSize(2);
+        Browser outsider = registeredClinic();
+        assertThat(outsider.send("GET", path, null, null, false).statusCode()).isEqualTo(404);
+        outsider.json("DELETE", path + "/" + id, Map.of(), 404);
+        String email = email();
+        admin.json("POST", "/members", credentials(email), 201);
+        Browser desk = new Browser();
+        desk.login(email, 204);
+        assertThat(desk.get(path)).hasSize(2);
+        desk.json("POST", path, slot(2, "09:00", "10:00"), 403);
+        desk.json("DELETE", path + "/" + id, Map.of(), 403);
+        admin.json("DELETE", path + "/" + id, Map.of(), 204);
+        assertThat(desk.get(path)).hasSize(1);
+        admin.json("PUT", "/dentists/" + dentist + "/inactive", Map.of(), 204);
+        assertThat(desk.send("GET", path, null, null, false).statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void dailyAgendaValidatesAvailabilityAndKeepsCancelledAppointments() throws Exception {
+        Browser admin = registeredClinic();
+        Browser other = registeredClinic();
+        String email = email();
+        admin.json("POST", "/members", credentials(email), 201);
+        Browser desk = new Browser();
+        desk.login(email, 204);
+        LocalDate date = LocalDate.now(ZoneId.of("America/Mexico_City")).plusDays(2);
+        String day = "/appointments?date=" + date;
+        String dentist = createNamed(admin, "/dentists"), patient = createNamed(admin, "/patients");
+        String foreign = createNamed(other, "/patients");
+        String path = "/dentists/" + dentist + "/availability";
+        var booking = visit(date, dentist, patient, "09:00", "09:30");
+        desk.json("POST", "/appointments", booking, 409);
+        admin.json("POST", path, slot(date.getDayOfWeek().getValue(), "09:00", "12:00"), 201);
+        desk.json("POST", "/appointments", visit(date, dentist, foreign, "09:00", "09:30"), 404);
+        desk.json("POST", "/appointments", visit(date.minusWeeks(2), dentist, patient, "09:00", "09:30"), 400);
+        String id = desk.json("POST", "/appointments", booking, 201).get("id").asString();
+        desk.json("POST", "/appointments", visit(date, dentist, patient, "09:30", "10:00"), 201);
+        assertThat(other.get(day)).isEmpty();
+        other.json("PUT", "/appointments/" + id + "/cancelled", Map.of(), 404);
+        desk.json("PUT", "/appointments/" + id + "/cancelled", Map.of(), 204);
+        desk.json("POST", "/appointments", booking, 201);
+        admin.json("PUT", "/dentists/" + dentist + "/inactive", Map.of(), 204);
+        desk.json("POST", "/appointments", visit(date, dentist, patient, "11:00", "11:30"), 404);
+        var rows = desk.get(day);
+        assertThat(rows).hasSize(3);
+        assertThat(rows.valueStream().filter(v -> v.get("cancelled").asBoolean()).count()).isEqualTo(1);
+    }
+
+    @Test
+    void competingBookingsProtectBothDentistAndPatient() throws Exception {
+        Browser a = registeredClinic(), b = new Browser();
+        b.login(a.get("/session").get("email").asString(), 204);
+        LocalDate date = LocalDate.now(ZoneId.of("America/Mexico_City")).plusDays(3);
+        String d1 = createNamed(a, "/dentists"), d2 = createNamed(a, "/dentists");
+        String p1 = createNamed(a, "/patients"), p2 = createNamed(a, "/patients");
+        for (String dentist : java.util.List.of(d1, d2)) {
+            a.json("POST", "/dentists/" + dentist + "/availability", slot(date.getDayOfWeek().getValue(), "08:00", "13:00"), 201);
+        }
+        race(a, b, "/appointments", visit(date, d1, p1, "09:00", "10:00"), visit(date, d1, p2, "09:30", "10:30"));
+        race(a, b, "/appointments", visit(date, d1, p1, "11:00", "12:00"), visit(date, d2, p1, "11:30", "12:30"));
+        assertThat(a.get("/appointments?date=" + date)).hasSize(2);
+    }
+
+    private String createNamed(Browser user, String path) throws Exception {
+        return user.json("POST", path, Map.of("name", "Demo " + UUID.randomUUID()), 201).get("id").asString();
+    }
+
+    private static Map<String, Object> slot(int weekday, String start, String end) {
+        return Map.of("weekday", weekday, "startsAt", start, "endsAt", end);
+    }
+
+    private static Map<String, String> visit(LocalDate date, String dentist, String patient, String start, String end) {
+        return Map.of("date", date.toString(), "dentistId", dentist, "patientId", patient, "startsAt", start, "endsAt", end);
+    }
+
+    private void race(Browser a, Browser b, String path, Object first, Object second) throws Exception {
+        var gate = new CyclicBarrier(2);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var left = pool.submit(() -> concurrentPost(a, gate, path, first));
+            var right = pool.submit(() -> concurrentPost(b, gate, path, second));
+            assertThat(java.util.List.of(left.get(30, TimeUnit.SECONDS), right.get(30, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(201, 409);
+        }
+    }
+
+    private int concurrentPost(Browser user, CyclicBarrier gate, String path, Object body) throws Exception {
+        gate.await(10, TimeUnit.SECONDS);
+        return user.send("POST", path, JSON.writeValueAsString(body), "application/json", true).statusCode();
     }
 
     @Test

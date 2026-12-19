@@ -1,12 +1,21 @@
 package mx.nexbook.dental.dentists;
 
+import jakarta.persistence.LockModeType;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
 interface DentistRepository extends Repository<Dentist, UUID> {
+    boolean existsByIdAndClinicIdAndActiveTrue(UUID id, UUID clinicId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select d from Dentist d where d.clinicId = :clinic and d.id = :dentist and d.active = true")
+    Optional<Dentist> lockActive(UUID clinic, UUID dentist);
+
     Dentist save(Dentist dentist);
 
     @Query("""

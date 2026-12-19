@@ -1,4 +1,4 @@
-export type Session = { clinicName: string; email: string; role: 'ADMIN' | 'RECEPTION' }
+export type Session = { clinicName: string; timeZone: string; email: string; role: 'ADMIN' | 'RECEPTION' }
 export type Member = Pick<Session, 'email' | 'role'>
 export type Patient = { id: string; name: string; phone: string; version: number; createdAt: string }
 export type Directory = { items: Patient[]; total: number; pages: number }

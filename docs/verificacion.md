@@ -26,3 +26,10 @@ La captura del README proviene de la aplicación ejecutada en Edge con tres paci
 - Flyway aplicó V2 sobre la base con V1 existente. El nuevo recorrido HTTP verificó que otro consultorio recibe 404 al intentar la baja y que recepción recibe 403 al intentar registrar o desactivar. La baja repetida devolvió 204, conservó el UUID y ocultó el registro en recepción.
 - TypeScript y Vite compilaron la interfaz. En Edge se verificaron dos sesiones, alta, consulta, cancelación y confirmación de baja. En un ancho de 390 píxeles se verificaron el listado de recepción y la ausencia de desplazamiento horizontal de la página.
 - La demo nativa arrancó con el JAR actualizado en 127.0.0.1:8080. La verificación de Compose y Testcontainers sigue pendiente porque el motor Docker local continúa sin responder.
+
+## Operación diaria · NB-006 a NB-008
+
+- Maven completó `clean verify` en una copia de compilación limpia, con PostgreSQL 18.6. Se ejecutaron 10 pruebas con 0 fallos, 0 errores y 0 omitidas. El cliente compiló con TypeScript y Vite.
+- Dos sesiones enviaron escrituras en paralelo. En los tres casos (horarios cruzados, citas cruzadas para un odontólogo y citas cruzadas para un paciente) se obtuvo una creación y un 409. La suite también comprobó intervalos contiguos, cancelación y nueva reserva, aislamiento y permisos.
+- El respaldo de la demo V2 se restauró en una base independiente. Coincidieron la versión y los recuentos de 7 consultorios, 12 cuentas, 7 pacientes y 1 odontólogo. Flyway aplicó después V3 y V4 a la demo y se verificó el acceso con la cuenta administrativa.
+- En Edge a 390 píxeles se completaron alta de paciente y profesional, definición de horario, búsqueda, reserva y cancelación. El primer guion buscaba el selector por coincidencia exacta de etiqueta. Se corrigió para localizar el combobox por rol y nombre accesible y el recorrido pasó.

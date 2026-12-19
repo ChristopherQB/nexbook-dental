@@ -2,6 +2,8 @@
 
 Proyecto personal de portafolio para aprender Java 21 y Spring Boot construyendo un sistema multi-tenant de gestión dental. La primera entrega permite a dos consultorios registrar y actualizar pacientes de forma independiente. Se ejecuta localmente y utiliza exclusivamente datos ficticios.
 
+La pantalla inicial presenta la agenda del día. Administración define horarios semanales de atención. Administración y recepción pueden reservar y cancelar citas. El servidor comprueba la disponibilidad y evita cruces por profesional y por paciente.
+
 ![Directorio del consultorio con tres pacientes ficticios](docs/directorio.png)
 
 ## Probar la aplicación
@@ -17,6 +19,7 @@ docker compose up --build -d
 4. Registra un paciente ficticio y búscalo por nombre. Desde **Equipo del consultorio**, crea una cuenta de recepción y entra con ella en una ventana privada.
 5. En otra sesión, registra un segundo consultorio y comprueba que su directorio empieza vacío.
 6. Desde **Odontólogos**, registra un profesional ficticio como administrador. En recepción aparece en la lista de activos. Confirma su baja en administración y vuelve a abrir el directorio en recepción para comprobar el cambio.
+7. Sobre un odontólogo activo, abre **Ver horarios** y agrega un intervalo semanal. En **Agenda diaria**, selecciona una fecha futura que coincida con ese día, reserva una cita para un paciente y confirma que aparezca como programada. Al cancelarla queda registrada como cancelada.
 
 El cliente y la API comparten el puerto 8080. Si la demo nativa ya ocupa ese puerto, configura `APP_PORT=8081` en `.env` y abre el puerto 8081. La primera compilación descarga imágenes y dependencias. `docker compose down` detiene los servicios y conserva el volumen. La base de datos queda dentro de la red de Compose. Consulta los resultados observados en el [registro de verificación](docs/verificacion.md).
 
@@ -51,6 +54,12 @@ Spring Boot organiza el código en los módulos [identity](src/main/java/mx/nexb
 | GET /api/dentists | Administración y recepción | Lista profesionales del consultorio. Recepción ve sólo activos. |
 | POST /api/dentists | Administración | Registra un odontólogo activo a partir de su nombre (name). |
 | PUT /api/dentists/{id}/inactive | Administración | Da de baja al profesional y conserva su UUID. Repetir la operación devuelve 204. |
+| GET /api/dentists/{id}/availability | Administración y recepción | Intervalos semanales del profesional activo en hora local del consultorio. |
+| POST /api/dentists/{id}/availability | Administración | Agrega weekday (lunes = 1), startsAt y endsAt (HH:mm). Un cruce devuelve 409. |
+| DELETE /api/dentists/{id}/availability/{intervalId} | Administración | Retira el horario semanal. Las citas existentes se conservan. |
+| GET /api/appointments?date=AAAA-MM-DD | Administración y recepción | Agenda de una fecha, incluidos los registros cancelados. |
+| POST /api/appointments | Administración y recepción | Recibe dentistId, patientId, date, startsAt y endsAt. Devuelve el UUID de la cita. |
+| PUT /api/appointments/{id}/cancelled | Administración y recepción | Cancela la cita y libera el horario para una nueva reserva. |
 
 El módulo [dentists](src/main/java/mx/nexbook/dental/dentists) mantiene las fichas profesionales. La [migración V2](src/main/resources/db/migration/V2__dentist_directory.sql) incorpora su tabla e índice de consulta al esquema inicial.
 
@@ -67,6 +76,15 @@ Por defecto, la suite inicia PostgreSQL 18 con Testcontainers y usa HTTP real pa
 Para desarrollo interactivo del cliente, inicia el backend en 8080, ejecuta `npm --prefix frontend run dev` y abre la URL que indique Vite. El proxy envía las solicitudes de `/api` al backend.
 
 ## Aprendizaje y continuidad
+
+### Respaldar y restaurar la demo nativa
+
+Con el PostgreSQL de demostración en ejecución, usa PowerShell desde la raíz. El archivo contiene todos los datos ficticios y las cuentas del clúster de demo de la aplicación. Se guarda bajo `.local/backups`, fuera de Git. La restauración devuelve el nombre de una base nueva, independiente de la activa.
+
+```powershell
+$archivo = .\scripts\respaldo-demo.ps1
+$baseRestaurada = .\scripts\respaldo-demo.ps1 -RestoreFrom $archivo
+```
 
 - [Guía educativa del primer flujo](docs/aprendizaje.md)
 - [Historias, módulos y próximo ticket](docs/continuidad.md)

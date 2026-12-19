@@ -9,6 +9,7 @@ class Clinic {
     @Id
     private UUID id;
     private String name;
+    private String timeZone = "America/Mexico_City";
 
     protected Clinic() {}
 
@@ -19,4 +20,5 @@ class Clinic {
 
     UUID id() { return id; }
     String name() { return name; }
+    String timeZone() { return timeZone; }
 }

@@ -12,7 +12,7 @@ button:disabled { opacity: .55; cursor: wait; }
 .primary:hover { background: #163e35; }
 .link { color: #265c4d; background: transparent; border: 0; padding-inline: 0; text-decoration: underline; text-underline-offset: 4px; }
 .link:hover { background: transparent; }
-input { width: 100%; border: 1px solid #b8c4b7; border-radius: .4rem; padding: .72rem .85rem; background: #fffefa; color: #183c35; }
+input, select { width: 100%; border: 1px solid #b8c4b7; border-radius: .4rem; padding: .72rem .85rem; background: #fffefa; color: #183c35; }
 label { display: grid; gap: .4rem; font-weight: 600; font-size: .92rem; }
 form { display: grid; gap: 1.15rem; margin-block: 1.5rem 1rem; }
 small { color: #53655c; }

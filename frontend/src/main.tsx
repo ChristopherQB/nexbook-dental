@@ -4,6 +4,7 @@ import { api, ApiError, message, type Session } from './api'
 import { Patients } from './patients'
 import { Team } from './team'
 import { Dentists } from './dentists'
+import { Agenda } from './agenda'
 import './style.css'
 
 function Brand() {
@@ -49,8 +50,8 @@ function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [area, setArea] = useState<'patients' | 'team' | 'dentists'>('patients')
-  function reset() { setSession(null); setArea('patients'); setError('') }
+  const [area, setArea] = useState<'agenda' | 'patients' | 'team' | 'dentists'>('agenda')
+  function reset() { setSession(null); setArea('agenda'); setError('') }
   async function load() {
     setLoading(true); setError('')
     try { setSession(await api<Session>('/session')) }
@@ -66,6 +67,7 @@ function App() {
   if (!session && error) return <main className="notice"><p role="alert">{error}</p><button onClick={load}>Reintentar</button></main>
   if (!session) return <Access onLogin={setSession}/>
   return <div className="workspace"><aside><Brand/><nav aria-label="Consultorio">
+    <button aria-current={area === 'agenda' ? 'page' : undefined} onClick={() => setArea('agenda')}>Agenda diaria</button>
     <button aria-current={area === 'patients' ? 'page' : undefined} onClick={() => setArea('patients')}>Directorio de pacientes</button>
     <button aria-current={area === 'dentists' ? 'page' : undefined} onClick={() => setArea('dentists')}>Odontólogos</button>
     {session.role === 'ADMIN' && <button aria-current={area === 'team' ? 'page' : undefined} onClick={() => setArea('team')}>Equipo del consultorio</button>}
@@ -74,8 +76,9 @@ function App() {
     }}>Cerrar sesión</button></div></aside>
     <main className="content"><header className="topline"><b>{session.clinicName}</b><span>{session.role === 'ADMIN' ? 'Administración' : 'Recepción'}</span></header>
       {error && <p role="alert">{error}</p>}
+      {area === 'agenda' && <Agenda timeZone={session.timeZone}/>}
       {area === 'patients' && <Patients/>}
-      {area === 'dentists' && <Dentists admin={session.role === 'ADMIN'}/>}
+      {area === 'dentists' && <Dentists admin={session.role === 'ADMIN'} timeZone={session.timeZone}/>}
       {area === 'team' && <Team/>}</main></div>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

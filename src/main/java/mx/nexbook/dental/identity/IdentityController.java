@@ -19,7 +19,7 @@ class IdentityController {
 
     record Registration(@NotBlank @Size(max = 120) String clinicName,
                         @NotNull @Valid Credentials credentials) {}
-    record SessionView(String clinicName, String email, String role) {}
+    record SessionView(String clinicName, String timeZone, String email, String role) {}
     record Token(String token) {}
 
     @GetMapping("/csrf")
@@ -34,7 +34,8 @@ class IdentityController {
     @GetMapping("/session")
     SessionView session(@AuthenticationPrincipal ClinicUser user) {
         String role = user.getAuthorities().iterator().next().getAuthority().substring(5);
-        return new SessionView(identity.clinicName(user.clinicId()), user.getUsername(), role);
+        Clinic clinic = identity.clinic(user.clinicId());
+        return new SessionView(clinic.name(), clinic.timeZone(), user.getUsername(), role);
     }
 
     @GetMapping("/members")

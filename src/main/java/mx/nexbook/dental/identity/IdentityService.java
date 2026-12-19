@@ -56,7 +56,7 @@ class IdentityService implements UserDetailsService {
         }
     }
 
-    String clinicName(UUID clinicId) { return clinics.findById(clinicId).orElseThrow().name(); }
+    Clinic clinic(UUID clinicId) { return clinics.findById(clinicId).orElseThrow(); }
 
     List<Member> members(UUID clinicId) {
         return accounts.findByClinicIdOrderByEmail(clinicId).stream()

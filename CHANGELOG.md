@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## En desarrollo · Operación diaria
+
+- Agenda inicial por fecha, alta y cancelación de citas y disponibilidad semanal por profesional.
+- Migraciones V3 y V4 para zona horaria, horarios y citas con referencias dentro del mismo consultorio.
+- Pruebas HTTP con reservas concurrentes. Respaldo y restauración de la demo nativa en una base nueva.
+
 ## En desarrollo · NB-005 · Directorio de odontólogos
 
 - Alta administrativa, consulta por rol y baja lógica con conservación del identificador.

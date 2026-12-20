@@ -238,6 +238,26 @@ class ClinicFlowTest {
     }
 
     @Test
+    void auditShowsSuccessfulWritesOnlyToTheOwningAdministrator() throws Exception {
+        Browser admin = registeredClinic(), other = registeredClinic();
+        admin.json("POST", "/patients", Map.of("name", " "), 400);
+        String patient = createNamed(admin, "/patients");
+        admin.json("PUT", "/patients/" + patient, Map.of("name","Paciente ficticio","phone","","version",0), 200);
+        String email = email();
+        admin.json("POST", "/members", credentials(email), 201);
+        Browser staff = new Browser();
+        staff.login(email, 204);
+        assertThat(staff.send("GET", "/audit", null, null, false).statusCode()).isEqualTo(403);
+        assertThat(other.get("/audit").get("items")).isEmpty();
+        // The audit interceptor writes after the business response is completed.
+        var items = admin.get("/audit").get("items");
+        assertThat(items).hasSize(3);
+        var change = items.valueStream().filter(e -> e.get("method").asString().equals("PUT")).findFirst().orElseThrow();
+        assertThat(change.get("route").asString()).isEqualTo("/api/patients/{id}");
+        assertThat(change.get("actor").asString()).isEqualTo(admin.get("/session").get("email").asString());
+    }
+
+    @Test
     void stockAndLaboratoryOrdersKeepTenantScopeAndValidTransitions() throws Exception {
         Browser admin=registeredClinic(), other=registeredClinic();
         String id=admin.json("POST","/materials",Map.of("name","Material ficticio"),201).get("id").asString();

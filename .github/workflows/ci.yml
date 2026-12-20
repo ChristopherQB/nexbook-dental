@@ -21,6 +21,11 @@ jobs:
           docker compose up -d --build --wait
           curl --retry 30 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:8080/ | grep -q 'id="root"'
           curl -fsS http://127.0.0.1:8080/api/csrf | grep -q token
+      - name: Diagnóstico de Compose
+        if: failure()
+        env:
+          DB_PASSWORD: ci-diagnostics-placeholder
+        run: docker compose logs --no-color
       - name: Cerrar entorno efímero
         if: always()
         env:

@@ -34,6 +34,7 @@ class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/materials").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/materials/**").hasRole("ADMIN")
                 .requestMatchers("/api/reports/**").hasRole("ADMIN")
+                .requestMatchers("/api/audit", "/api/audit/**").hasRole("ADMIN")
                 .requestMatchers("/api/**").hasAnyRole("ADMIN", "RECEPTION")
                 .anyRequest().denyAll())
             .formLogin(form -> form.loginProcessingUrl("/api/login").usernameParameter("email")

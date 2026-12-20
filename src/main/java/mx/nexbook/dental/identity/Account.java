@@ -27,7 +27,7 @@ class Account {
         this.role = role;
     }
 
-    ClinicUser principal() { return new ClinicUser(clinicId, dentistId, email, passwordHash, role); }
+    ClinicUser principal() { return new ClinicUser(id, clinicId, dentistId, email, passwordHash, role); }
     UUID dentistId() { return dentistId; }
     String email() { return email; }
     String role() { return role; }

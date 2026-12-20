@@ -1,5 +1,11 @@
 # Registro de verificación
 
+## Operación y auditoría
+
+- V9 pasó 15 pruebas con PostgreSQL y el flujo de presupuesto, abono, saldo y PDF en Edge.
+- V10 pasó 16 pruebas con PostgreSQL. La nueva prueba comprobó escrituras exitosas, plantillas de ruta sin identificadores de pacientes y acceso administrativo por consultorio. TypeScript y Vite compilaron el cliente.
+- Docker Compose aceptó la configuración local. Docker Desktop agotó su tiempo de arranque. El workflow de GitHub ejecuta las pruebas con Testcontainers y comprueba el arranque de Compose por HTTP.
+
 ## Catálogo · NB-011
 
 Maven completó 13 pruebas con PostgreSQL local, sin fallos, errores u omisiones. Se comprobaron aislamiento, permisos, precisión de centavos, precio cero, entradas inválidas, baja lógica y conflicto por versión. TypeScript y Vite compilaron el cliente. Después de respaldar la demo e instalar V7, se registró «Consulta de demostración» desde Edge y se verificó su precio de 125.05 MXN tras recargar.

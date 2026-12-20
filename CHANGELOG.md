@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Operación y auditoría
+
+- Planes de tratamiento, presupuestos imprimibles, abonos, saldos, inventario y pedidos de laboratorio.
+- Avisos internos y reporte financiero por consultorio.
+- Auditoría de escrituras autenticadas con acceso administrativo y paginación.
+
 ## Catálogo de servicios por consultorio
 
 - Registro, edición y baja lógica con precio en MXN y control de versión. Administración gestiona el catálogo. Recepción y los odontólogos activos consultan los servicios vigentes.

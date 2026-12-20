@@ -238,6 +238,63 @@ class ClinicFlowTest {
     }
 
     @Test
+    void stockAndLaboratoryOrdersKeepTenantScopeAndValidTransitions() throws Exception {
+        Browser admin=registeredClinic(), other=registeredClinic();
+        String id=admin.json("POST","/materials",Map.of("name","Material ficticio"),201).get("id").asString();
+        String path="/materials/"+id+"/movements/";
+        var increase=Map.of("delta",6,"reason","Entrada demo");
+        String movement=path+UUID.randomUUID();
+        admin.json("PUT",movement,increase,204);
+        admin.json("PUT",movement,increase,204);
+        assertThat(admin.get("/materials").get(0).get("stock").asInt()).isEqualTo(6);
+        admin.json("PUT",path+UUID.randomUUID(),Map.of("delta",-7,"reason","Salida"),409);
+        other.json("PUT",movement,increase,404);
+        assertThat(admin.get("/materials/"+id+"/movements")).hasSize(1);
+        String order=admin.json("POST","/lab-orders",Map.of("supplier","Lab demo","description","Pedido ficticio"),201).get("id").asString();
+        String stage="/lab-orders/"+order+"/stage";
+        admin.json("PUT",stage,Map.of("stage","DELIVERED"),409);
+        other.json("PUT",stage,Map.of("stage","RECEIVED"),404);
+        admin.json("PUT",stage,Map.of("stage","RECEIVED"),204);
+        admin.json("PUT",stage,Map.of("stage","DELIVERED"),204);
+        assertThat(admin.get("/lab-orders").get(0).get("stage").asString()).isEqualTo("DELIVERED");
+    }
+
+    @Test
+    void treatmentFreezesPricesAndProtectsBalances() throws Exception {
+        Browser admin = registeredClinic(), other = registeredClinic();
+        String dentist = createNamed(admin, "/dentists"), email = email();
+        admin.json("POST", "/dentists/" + dentist + "/account", credentials(email), 201);
+        Browser clinician = new Browser();
+        clinician.login(email, 204);
+        String patient = createNamed(admin, "/patients");
+        String plans = "/clinical/patients/" + patient + "/plans";
+        String service = admin.json("POST", "/services", Map.of("name","Servicio demo","priceMxn","125.05"), 201).get("id").asString();
+        var input = Map.of("title","Plan ficticio","lines",java.util.List.of(Map.of("serviceId",service,"quantity",2,"version",0)));
+        String id = clinician.json("POST", plans, input, 201).get("id").asString();
+        String budget = "/budgets/" + id;
+        admin.json("PUT", "/services/" + service, Map.of("name","Otro nombre","priceMxn","160.00","active",true,"version",0),200);
+        clinician.json("POST", plans, input, 409);
+        assertThat(clinician.get(plans)).hasSize(1);
+        assertThat(clinician.get(plans + "/" + id).get("lines").get(0).get("name").asString()).isEqualTo("Servicio demo");
+        assertThat(admin.get(budget).get("summary").get("total").decimalValue()).isEqualByComparingTo("250.10");
+        other.json("PUT",budget+"/issued",Map.of(),404);
+        String pay = budget + "/payments/" + UUID.randomUUID();
+        admin.json("PUT",pay,Map.of("amount","100.05"),409);
+        admin.json("PUT",budget+"/issued",Map.of(),204);
+        admin.json("PUT",pay,Map.of("amount","100.05"),204);
+        admin.json("PUT",pay,Map.of("amount","100.05"),204);
+        admin.json("PUT",pay,Map.of("amount","100.00"),409);
+        admin.json("PUT",budget+"/payments/"+UUID.randomUUID(),Map.of("amount","150.06"),409);
+        var detail = admin.get(budget);
+        assertThat(detail.get("payments")).hasSize(1);
+        assertThat(detail.get("summary").get("balance").decimalValue()).isEqualByComparingTo("150.05");
+        admin.json("PUT",budget+"/payments/"+UUID.randomUUID(),Map.of("amount","150.05"),204);
+        assertThat(admin.get(budget).get("summary").get("balance").decimalValue()).isEqualByComparingTo("0.00");
+        assertThat(admin.get("/reports/financial").get("paid").decimalValue()).isEqualByComparingTo("250.10");
+        assertThat(other.get("/reports/financial").get("budgets").asLong()).isZero();
+    }
+
+    @Test
     void catalogProtectsPricesClinicBoundariesAndInactiveServices() throws Exception {
         Browser admin = registeredClinic(), foreign = registeredClinic();
         var input = Map.of("name", "Consulta ficticia", "priceMxn", "125.05");

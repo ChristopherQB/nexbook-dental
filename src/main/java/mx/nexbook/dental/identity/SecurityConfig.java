@@ -31,6 +31,9 @@ class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/patients", "/api/session", "/api/services").access((authentication, context) ->
                         new AuthorizationDecision(authentication.get().getPrincipal() instanceof ClinicUser user && identity.isActive(user)))
                 .requestMatchers("/api/services", "/api/services/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/materials").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/materials/**").hasRole("ADMIN")
+                .requestMatchers("/api/reports/**").hasRole("ADMIN")
                 .requestMatchers("/api/**").hasAnyRole("ADMIN", "RECEPTION")
                 .anyRequest().denyAll())
             .formLogin(form -> form.loginProcessingUrl("/api/login").usernameParameter("email")

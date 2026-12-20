@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, message, type Directory, type Patient } from './api'
 import { Odontogram } from './odontogram'
+import { Treatments } from './treatments'
 
 type History = { notes: {id: string; author: string; recordedAt: string; body: string}[]; hasNext: boolean }
 
@@ -12,6 +13,7 @@ function Chart({ patient, timeZone, close }: { patient: Patient; timeZone: strin
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [showTeeth, setShowTeeth] = useState(false)
+  const [plans, setPlans] = useState(false)
   const path = '/clinical/patients/' + patient.id + '/notes'
   useEffect(() => {
     let current = true
@@ -30,10 +32,12 @@ function Chart({ patient, timeZone, close }: { patient: Patient; timeZone: strin
   }
   return <><button className="link" onClick={close}>← Volver a expedientes</button>
     <div className="section-head"><div><p className="eyebrow">Expediente clínico</p><h1>{patient.name}</h1></div></div>
-    <div className="actions mb-4"><button aria-pressed={!showTeeth} onClick={() => setShowTeeth(false)}>Notas clínicas</button>
-      <button aria-pressed={showTeeth} onClick={() => setShowTeeth(true)}>Odontograma</button></div>
+    <div className="actions mb-4"><button aria-pressed={!showTeeth && !plans} onClick={() => {setPlans(false);setShowTeeth(false)}}>Notas clínicas</button>
+      <button aria-pressed={showTeeth} onClick={() => {setPlans(false);setShowTeeth(true)}}>Odontograma</button>
+      <button aria-pressed={plans} onClick={()=>{setPlans(true);setShowTeeth(false)}}>Planes de tratamiento</button></div>
+    {plans && <Treatments patientId={patient.id}/>}
     {showTeeth && <Odontogram patientId={patient.id} timeZone={timeZone}/>}
-    <div hidden={showTeeth}><div className="dentist-layout"><section className="sheet"><h2>Historial de notas</h2>
+    <div hidden={showTeeth || plans}><div className="dentist-layout"><section className="sheet"><h2>Historial de notas</h2>
     {error && <p role="alert">{error}</p>}
     {history === null ? !error && <p>Cargando historial…</p> : !history.notes.length ? <p className="empty">Expediente sin notas.</p>
       : <ol>{history.notes.map(n => <li key={n.id} className="member"><b>{n.author}</b>

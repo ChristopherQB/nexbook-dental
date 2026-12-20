@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { api, ApiError, message, roleName, type Session } from './api'
 import { Records } from './records'
 import { Catalog } from './catalog'
+import { Treatments } from './treatments'
+import { Operations } from './operations'
 import { Patients } from './patients'
 import { Team } from './team'
 import { Dentists } from './dentists'
@@ -52,7 +54,7 @@ function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [area, setArea] = useState<'agenda' | 'patients' | 'team' | 'dentists' | 'catalog'>('agenda')
+  const [area, setArea] = useState<'agenda' | 'patients' | 'team' | 'dentists' | 'catalog' | 'budgets' | 'operations'>('agenda')
   function reset() { setSession(null); setArea('agenda'); setError('') }
   async function load() {
     setLoading(true); setError('')
@@ -74,6 +76,8 @@ function App() {
     <button aria-current={area === 'agenda' ? 'page' : undefined} onClick={() => setArea('agenda')}>Agenda diaria</button>
     <button aria-current={area === 'patients' ? 'page' : undefined} onClick={() => setArea('patients')}>Directorio de pacientes</button>
     <button aria-current={area === 'dentists' ? 'page' : undefined} onClick={() => setArea('dentists')}>Odontólogos</button>
+    <button aria-current={area === 'budgets' ? 'page' : undefined} onClick={() => setArea('budgets')}>Presupuestos y cobros</button>
+    <button aria-current={area === 'operations' ? 'page' : undefined} onClick={() => setArea('operations')}>Operación del consultorio</button>
     {session.role === 'ADMIN' && <button aria-current={area === 'team' ? 'page' : undefined} onClick={() => setArea('team')}>Equipo del consultorio</button>}
     </>}
     <button aria-current={area === 'catalog' ? 'page' : undefined} onClick={() => setArea('catalog')}>Servicios dentales</button>
@@ -84,6 +88,8 @@ function App() {
       {error && <p role="alert">{error}</p>}
       {area === 'catalog' ? <Catalog admin={session.role === 'ADMIN'}/> : clinical ? <Records timeZone={session.timeZone}/> : <>{area === 'agenda' && <Agenda timeZone={session.timeZone}/>}
       {area === 'patients' && <Patients/>}
+      {area === 'budgets' && <Treatments/>}
+      {area === 'operations' && <Operations admin={session.role==='ADMIN'}/>}
       {area === 'dentists' && <Dentists admin={session.role === 'ADMIN'} timeZone={session.timeZone}/>}
       {area === 'team' && <Team/>}</>}</main></div>
 }

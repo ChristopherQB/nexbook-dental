@@ -74,8 +74,12 @@ Como odontólogo activo quiero seleccionar una pieza del paciente y registrar su
 
 La numeración se basa en el sistema de dos dígitos para identificar piezas. [ISO 3950](https://committee.iso.org/standard/68292.html?browse=tc)
 
-### Próxima historia · NB-011 · Catálogo de servicios
+### NB-011 · Catálogo de servicios
+
+**Decisión previa a V7.** Administración crea servicios y edita nombre, precio y estado. Recepción y odontología activa consultan los servicios vigentes de su consultorio. El precio admite cero y hasta dos decimales en MXN. Una revisión por servicio evita sobrescribir cambios concurrentes. La baja conserva el identificador. Los futuros presupuestos guardarán el precio unitario acordado al agregar una partida.
 
 Como administrador quiero registrar un servicio dental con nombre y precio en MXN para que el equipo lo pueda seleccionar al preparar un plan. Probar aislamiento entre consultorios, precisión de centavos, rechazo de precios negativos y baja lógica. Antes de relacionar servicios con presupuestos, definir cómo conservar el precio acordado si cambia el catálogo.
 
 Antes de implementar un cambio, abrir una solicitud con motivo, comportamiento actual y propuesto, alternativas, impacto en permisos, datos existentes, API, interfaz y pruebas. Registrar la decisión y los criterios de aceptación. Una decisión arquitectónica nueva se documenta en otro ADR que mencione al anterior.
+
+**Continuación · NB-012.** Preparar planes de tratamiento por paciente con partidas seleccionadas del catálogo. Al crear cada partida, conservar nombre, precio unitario en MXN y cantidad para poder reproducir el total después de una actualización del servicio.

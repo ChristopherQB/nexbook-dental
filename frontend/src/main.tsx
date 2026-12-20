@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { api, ApiError, message, roleName, type Session } from './api'
 import { Records } from './records'
+import { Catalog } from './catalog'
 import { Patients } from './patients'
 import { Team } from './team'
 import { Dentists } from './dentists'
@@ -51,7 +52,7 @@ function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [area, setArea] = useState<'agenda' | 'patients' | 'team' | 'dentists'>('agenda')
+  const [area, setArea] = useState<'agenda' | 'patients' | 'team' | 'dentists' | 'catalog'>('agenda')
   function reset() { setSession(null); setArea('agenda'); setError('') }
   async function load() {
     setLoading(true); setError('')
@@ -69,18 +70,19 @@ function App() {
   if (!session) return <Access onLogin={setSession}/>
   const clinical = session.role === 'DENTIST'
   return <div className="workspace"><aside><Brand/><nav aria-label="Consultorio">
-    {clinical ? <span aria-current="page">Expedientes clínicos</span> : <>
+    {clinical ? <button aria-current={area !== 'catalog' ? 'page' : undefined} onClick={() => setArea('agenda')}>Expedientes clínicos</button> : <>
     <button aria-current={area === 'agenda' ? 'page' : undefined} onClick={() => setArea('agenda')}>Agenda diaria</button>
     <button aria-current={area === 'patients' ? 'page' : undefined} onClick={() => setArea('patients')}>Directorio de pacientes</button>
     <button aria-current={area === 'dentists' ? 'page' : undefined} onClick={() => setArea('dentists')}>Odontólogos</button>
     {session.role === 'ADMIN' && <button aria-current={area === 'team' ? 'page' : undefined} onClick={() => setArea('team')}>Equipo del consultorio</button>}
     </>}
+    <button aria-current={area === 'catalog' ? 'page' : undefined} onClick={() => setArea('catalog')}>Servicios dentales</button>
     </nav><div className="account"><small>{session.email}</small><button onClick={async () => {
       try { await api('/logout', 'POST'); reset() } catch (e) { setError(message(e)) }
     }}>Cerrar sesión</button></div></aside>
     <main className="content"><header className="topline"><b>{session.clinicName}</b><span>{roleName[session.role]}</span></header>
       {error && <p role="alert">{error}</p>}
-      {clinical ? <Records timeZone={session.timeZone}/> : <>{area === 'agenda' && <Agenda timeZone={session.timeZone}/>}
+      {area === 'catalog' ? <Catalog admin={session.role === 'ADMIN'}/> : clinical ? <Records timeZone={session.timeZone}/> : <>{area === 'agenda' && <Agenda timeZone={session.timeZone}/>}
       {area === 'patients' && <Patients/>}
       {area === 'dentists' && <Dentists admin={session.role === 'ADMIN'} timeZone={session.timeZone}/>}
       {area === 'team' && <Team/>}</>}</main></div>

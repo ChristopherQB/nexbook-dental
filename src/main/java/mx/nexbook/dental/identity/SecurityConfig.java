@@ -28,8 +28,9 @@ class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/dentists/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/dentists/**").hasRole("ADMIN")
                 .requestMatchers("/api/clinical/**").hasRole("DENTIST")
-                .requestMatchers(HttpMethod.GET, "/api/patients", "/api/session").access((authentication, context) ->
+                .requestMatchers(HttpMethod.GET, "/api/patients", "/api/session", "/api/services").access((authentication, context) ->
                         new AuthorizationDecision(authentication.get().getPrincipal() instanceof ClinicUser user && identity.isActive(user)))
+                .requestMatchers("/api/services", "/api/services/**").hasRole("ADMIN")
                 .requestMatchers("/api/**").hasAnyRole("ADMIN", "RECEPTION")
                 .anyRequest().denyAll())
             .formLogin(form -> form.loginProcessingUrl("/api/login").usernameParameter("email")

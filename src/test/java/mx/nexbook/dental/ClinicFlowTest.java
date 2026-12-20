@@ -238,6 +238,31 @@ class ClinicFlowTest {
     }
 
     @Test
+    void catalogProtectsPricesClinicBoundariesAndInactiveServices() throws Exception {
+        Browser admin = registeredClinic(), foreign = registeredClinic();
+        var input = Map.of("name", "Consulta ficticia", "priceMxn", "125.05");
+        var service = admin.json("POST", "/services", input, 201);
+        String path = "/services/" + service.get("id").asString();
+        assertThat(service.get("priceMxn").decimalValue()).isEqualByComparingTo("125.05");
+        assertThat(foreign.get("/services")).isEmpty();
+        admin.json("POST", "/services", Map.of("name", "Demo", "priceMxn", "1.001"), 400);
+        admin.json("POST", "/services", Map.of("name", "Demo", "priceMxn", "-0.01"), 400);
+        var edit = Map.of("name", "Consulta", "priceMxn", "0.00", "active", false, "version", 0);
+        foreign.json("PUT", path, edit, 404);
+        String email = email();
+        admin.json("POST", "/members", credentials(email), 201);
+        Browser desk = new Browser();
+        desk.login(email, 204);
+        assertThat(desk.get("/services")).hasSize(1);
+        desk.json("POST", "/services", input, 403);
+        desk.json("PUT", path, edit, 403);
+        admin.json("PUT", path, edit, 200);
+        admin.json("PUT", path, edit, 409);
+        assertThat(desk.get("/services")).isEmpty();
+        assertThat(admin.get("/services").get(0).get("id").asString()).isEqualTo(service.get("id").asString());
+    }
+
+    @Test
     void odontogramKeepsEachToothHistoryAndRejectsStaleOrForeignWrites() throws Exception {
         Browser admin = registeredClinic(), other = registeredClinic();
         String dentist = createNamed(admin, "/dentists"), email = email();

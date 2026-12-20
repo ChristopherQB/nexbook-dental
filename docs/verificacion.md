@@ -1,5 +1,9 @@
 # Registro de verificación
 
+## Catálogo · NB-011
+
+Maven completó 13 pruebas con PostgreSQL local, sin fallos, errores u omisiones. Se comprobaron aislamiento, permisos, precisión de centavos, precio cero, entradas inválidas, baja lógica y conflicto por versión. TypeScript y Vite compilaron el cliente. Después de respaldar la demo e instalar V7, se registró «Consulta de demostración» desde Edge y se verificó su precio de 125.05 MXN tras recargar.
+
 ## Odontograma por pieza · 19 de diciembre de 2026
 
 - TypeScript y Vite compilaron el cliente. Maven completó `clean verify` contra PostgreSQL local con 12 pruebas, 0 fallos, 0 errores y 0 omitidas. La nueva prueba verificó revisiones concurrentes, conservación de observaciones, piezas inválidas, permisos y aislamiento entre consultorios.

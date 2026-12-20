@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## Catálogo de servicios por consultorio
+
+- Registro, edición y baja lógica con precio en MXN y control de versión. Administración gestiona el catálogo. Recepción y los odontólogos activos consultan los servicios vigentes.
+
 ## En desarrollo · Odontograma por pieza
 
 - Selección de piezas permanentes y temporales desde el expediente clínico. El mapa muestra el último estado registrado y permite consultar las revisiones anteriores con su autor.

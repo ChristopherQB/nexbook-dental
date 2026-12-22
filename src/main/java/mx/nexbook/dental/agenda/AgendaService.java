@@ -48,13 +48,15 @@ class AgendaService {
         db.sql("select id from patient where id = ? and clinic_id = ? for update")
                 .param(patient).param(clinic).query(UUID.class).optional()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        boolean busy = db.sql("""
+        boolean overlappingAppointmentExists = db.sql("""
                 select exists(select 1 from appointment where clinic_id = :clinic and visit_date = :date
                     and not cancelled and (patient_id = :patient or dentist_id = :dentist)
                     and starts_at < :end and :start < ends_at)
                 """).param("clinic", clinic).param("date", date).param("patient", patient).param("dentist", dentist)
                 .param("start", start).param("end", end).query(Boolean.class).single();
-        if (busy) throw new ResponseStatusException(HttpStatus.CONFLICT, "El paciente o el odontólogo ya tiene cita");
+        if (overlappingAppointmentExists) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El paciente o el odontólogo ya tiene cita");
+        }
         UUID id = UUID.randomUUID();
         db.sql("""
                 insert into appointment (id, clinic_id, dentist_id, patient_id, visit_date, starts_at, ends_at)

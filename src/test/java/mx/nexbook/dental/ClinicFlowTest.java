@@ -278,6 +278,8 @@ class ClinicFlowTest {
         other.json("PUT",stage,Map.of("stage","RECEIVED"),404);
         admin.json("PUT",stage,Map.of("stage","RECEIVED"),204);
         admin.json("PUT",stage,Map.of("stage","DELIVERED"),204);
+        admin.json("PUT", stage, Map.of("stage", "DELIVERED"), 204);
+        admin.json("PUT", stage, Map.of("stage", "RECEIVED"), 409);
         assertThat(admin.get("/lab-orders").get(0).get("stage").asString()).isEqualTo("DELIVERED");
     }
 

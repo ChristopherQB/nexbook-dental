@@ -266,6 +266,8 @@ class ClinicFlowTest {
         String movement=path+UUID.randomUUID();
         admin.json("PUT",movement,increase,204);
         admin.json("PUT",movement,increase,204);
+        admin.json("PUT", movement, Map.of("delta", 5, "reason", "Entrada demo"), 409);
+        admin.json("PUT", movement, Map.of("delta", 6, "reason", "Otra entrada"), 409);
         assertThat(admin.get("/materials").get(0).get("stock").asInt()).isEqualTo(6);
         admin.json("PUT",path+UUID.randomUUID(),Map.of("delta",-7,"reason","Salida"),409);
         other.json("PUT",movement,increase,404);

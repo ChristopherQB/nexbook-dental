@@ -71,19 +71,6 @@ docker compose up --build -d
 
 La aplicación usa el puerto `8080`. Si ya está ocupado, puedes definir `APP_PORT=8081` en `.env`. `docker compose down` detiene el entorno y conserva el volumen de PostgreSQL.
 
-### Comprobar el arranque con Docker Compose
-
-Desde la raíz del repositorio, ejecuta `docker compose ps`. Comprueba que `db` indique `healthy` y que `app` esté en ejecución. La aplicación puede tardar unos segundos más en responder mientras Spring Boot arranca y Flyway aplica las migraciones.
-
-Abre [la página inicial](http://127.0.0.1:8080/) y comprueba que aparezca la pantalla de acceso. Después abre [Swagger UI](http://127.0.0.1:8080/swagger-ui/index.html) o consulta la [especificación OpenAPI](http://127.0.0.1:8080/v3/api-docs) para comprobar que el backend responde. Si configuraste otro `APP_PORT`, usa ese puerto en ambas comprobaciones.
-
-Si la página sigue sin abrir, revisa primero los mensajes de Spring Boot. Si el contenedor de la base de datos tampoco aparece como saludable, revisa su salida.
-
-```sh
-docker compose logs --tail 50 app
-docker compose logs --tail 50 db
-```
-
 [Swagger UI local](http://127.0.0.1:8080/swagger-ui/index.html) · [Especificación OpenAPI local](http://127.0.0.1:8080/v3/api-docs) · [Migraciones](src/main/resources/db/migration)
 
 <details>

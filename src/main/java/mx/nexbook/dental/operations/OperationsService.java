@@ -13,6 +13,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 class OperationsService {
+    private static final int MAX_STOCK = 1_000_000;
+
     record Material(UUID id,String name,int stock) {}
     record Order(UUID id,String supplier,String description,String stage) {}
     record Movement(UUID reference,int delta,String reason,String actor,OffsetDateTime recordedAt) {}
@@ -34,13 +36,19 @@ class OperationsService {
     public void move(ClinicUser user,UUID material,UUID reference,int delta,String reason) {
         int stock=db.sql("select stock from material where clinic_id=? and id=? for update")
                 .params(user.clinicId(),material).query(Integer.class).optional().orElseThrow(OperationsService::missing);
-        var old=db.sql("select reference,delta,reason,actor,recorded_at from stock_movement where material_id=? and reference=?")
+        var existingMovement = db.sql("select reference,delta,reason,actor,recorded_at from stock_movement where material_id=? and reference=?")
                 .params(material,reference).query(Movement.class).optional();
-        if (old.isPresent()) {
-            if (old.get().delta()!=delta || !old.get().reason().equals(reason.strip())) throw conflict();
+        if (existingMovement.isPresent()) {
+            var movement = existingMovement.get();
+            if (movement.delta() != delta || !movement.reason().equals(reason.strip())) {
+                throw conflict();
+            }
             return;
         }
-        if (delta==0 || stock+delta<0 || stock+delta>1000000) throw conflict();
+        int resultingStock = stock + delta;
+        if (delta == 0 || resultingStock < 0 || resultingStock > MAX_STOCK) {
+            throw conflict();
+        }
         db.sql("update material set stock=stock+? where id=?").params(delta,material).update();
         db.sql("insert into stock_movement(material_id,reference,delta,reason,actor) values (?,?,?,?,?)")
                 .params(material,reference,delta,reason.strip(),user.getUsername()).update();

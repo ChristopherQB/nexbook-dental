@@ -38,9 +38,11 @@ class CatalogService {
                 where id = ? and clinic_id = ? and version = ?
                 returning id, name, price_mxn, active, version
                 """).params(name.strip(), price, active, id, clinic, version).query(Item.class).optional();
-        if (updated.isPresent()) return updated.get();
-        boolean exists = db.sql("select exists(select 1 from dental_service where id = ? and clinic_id = ?)")
+        if (updated.isPresent()) {
+            return updated.get();
+        }
+        boolean serviceExists = db.sql("select exists(select 1 from dental_service where id = ? and clinic_id = ?)")
                 .params(id, clinic).query(Boolean.class).single();
-        throw new ResponseStatusException(exists ? HttpStatus.CONFLICT : HttpStatus.NOT_FOUND);
+        throw new ResponseStatusException(serviceExists ? HttpStatus.CONFLICT : HttpStatus.NOT_FOUND);
     }
 }

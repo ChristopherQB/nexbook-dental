@@ -13,8 +13,11 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/clinical/patients/{patient}/odontogram")
 class OdontogramController {
     private static final String TOOTH = "[1-4][1-8]|[5-8][1-5]";
+    private static final int MAX_PREVIOUS_REVISION = Integer.MAX_VALUE - 1;
+    private static final int MAX_HISTORY_PAGE = 1_000_000;
+
     record Entry(@NotNull OdontogramService.Finding finding, @NotNull @Size(max = 1000) String detail,
-                 @NotNull @Min(0) @Max(2147483646) Integer previousRevision) {}
+                 @NotNull @Min(0) @Max(MAX_PREVIOUS_REVISION) Integer previousRevision) {}
 
     private final OdontogramService odontogram;
 
@@ -28,7 +31,7 @@ class OdontogramController {
     @GetMapping("/{tooth}")
     OdontogramService.History history(@AuthenticationPrincipal ClinicUser user, @PathVariable UUID patient,
             @PathVariable @Pattern(regexp = TOOTH) String tooth,
-            @RequestParam(defaultValue = "0") @Min(0) @Max(1000000) int page) {
+            @RequestParam(defaultValue = "0") @Min(0) @Max(MAX_HISTORY_PAGE) int page) {
         return odontogram.history(user, patient, tooth, page);
     }
 

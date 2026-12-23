@@ -76,23 +76,35 @@ class TreatmentService {
 
     @Transactional
     public void quote(UUID clinic, UUID plan) {
-        if (db.sql("update treatment_plan set quoted_at = coalesce(quoted_at,now()) where id = ? and clinic_id = ?")
-                .params(plan,clinic).update() == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        int updatedPlans = db.sql("update treatment_plan set quoted_at = coalesce(quoted_at,now()) where id = ? and clinic_id = ?")
+                .params(plan, clinic).update();
+        if (updatedPlans == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
     }
 
     @Transactional
     public void pay(UUID clinic, UUID plan, UUID reference, BigDecimal amount) {
-        boolean quoted = db.sql("select quoted_at is not null from treatment_plan where id = ? and clinic_id = ? for update")
-                .params(plan,clinic).query(Boolean.class).optional().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (!quoted) throw new ResponseStatusException(HttpStatus.CONFLICT, "Emite el presupuesto primero");
-        var prior = db.sql("select amount from plan_payment where plan_id = ? and reference = ?")
+        boolean budgetIssued = db.sql("select quoted_at is not null from treatment_plan where id = ? and clinic_id = ? for update")
+                .params(plan, clinic).query(Boolean.class).optional()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!budgetIssued) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Emite el presupuesto primero");
+        }
+        var previousAmount = db.sql("select amount from plan_payment where plan_id = ? and reference = ?")
                 .params(plan, reference).query(BigDecimal.class).optional();
-        if (prior.isPresent()) {
-            if (prior.get().compareTo(amount) != 0) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        if (previousAmount.isPresent()) {
+            if (previousAmount.get().compareTo(amount) != 0) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT);
+            }
             return;
         }
-        var balance = db.sql("select balance from plan_balance where id = ?").param(plan).query(BigDecimal.class).single();
-        if (amount.compareTo(balance) > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "El abono supera el saldo");
-        db.sql("insert into plan_payment(plan_id,reference,amount) values (?,?,?)").params(plan,reference,amount).update();
+        BigDecimal outstandingBalance = db.sql("select balance from plan_balance where id = ?")
+                .param(plan).query(BigDecimal.class).single();
+        if (amount.compareTo(outstandingBalance) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El abono supera el saldo");
+        }
+        db.sql("insert into plan_payment(plan_id,reference,amount) values (?,?,?)")
+                .params(plan, reference, amount).update();
     }
 }

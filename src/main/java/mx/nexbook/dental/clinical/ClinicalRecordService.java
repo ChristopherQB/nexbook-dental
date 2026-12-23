@@ -23,15 +23,19 @@ class ClinicalRecordService {
     @Transactional
     public History history(ClinicUser user, UUID patient, int page) {
         requireAccess(user, patient);
+        int offset = page * PAGE_SIZE;
+        // Fetch one extra row to determine whether another page exists.
+        int fetchLimit = PAGE_SIZE + 1;
         List<Note> notes = db.sql("""
                 select n.id, d.name, n.recorded_at, n.body
                 from clinical_note n join dentist d on d.id = n.author_id
                 where n.clinic_id = ? and n.patient_id = ?
                 order by n.recorded_at desc, n.id desc limit ? offset ?
-                """).params(user.clinicId(), patient, PAGE_SIZE + 1, page * PAGE_SIZE)
+                """).params(user.clinicId(), patient, fetchLimit, offset)
                 .query((row, i) -> new Note(row.getObject("id", UUID.class), row.getString("name"),
                         row.getTimestamp("recorded_at").toInstant(), row.getString("body"))).list();
-        return new History(notes.stream().limit(PAGE_SIZE).toList(), notes.size() > PAGE_SIZE);
+        boolean hasNext = notes.size() > PAGE_SIZE;
+        return new History(notes.stream().limit(PAGE_SIZE).toList(), hasNext);
     }
 
     @Transactional

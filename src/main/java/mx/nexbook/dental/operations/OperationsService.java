@@ -74,12 +74,18 @@ class OperationsService {
     }
 
     @Transactional
-    public void advance(UUID clinic,UUID id,String next) {
-        String stage=db.sql("select stage from lab_order where clinic_id=? and id=? for update")
-                .params(clinic,id).query(String.class).optional().orElseThrow(OperationsService::missing);
-        if (stage.equals(next)) return;
-        if (!(stage.equals("REQUESTED") && next.equals("RECEIVED") || stage.equals("RECEIVED") && next.equals("DELIVERED"))) throw conflict();
-        db.sql("update lab_order set stage=? where id=?").params(next,id).update();
+    public void advance(UUID clinic, UUID id, String nextStage) {
+        String currentStage = db.sql("select stage from lab_order where clinic_id=? and id=? for update")
+                .params(clinic, id).query(String.class).optional().orElseThrow(OperationsService::missing);
+        if (currentStage.equals(nextStage)) {
+            return;
+        }
+        boolean receivingOrder = currentStage.equals("REQUESTED") && nextStage.equals("RECEIVED");
+        boolean deliveringOrder = currentStage.equals("RECEIVED") && nextStage.equals("DELIVERED");
+        if (!receivingOrder && !deliveringOrder) {
+            throw conflict();
+        }
+        db.sql("update lab_order set stage=? where id=?").params(nextStage, id).update();
     }
 
     Totals totals(UUID clinic) {
